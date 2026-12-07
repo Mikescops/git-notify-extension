@@ -2,6 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, Plugin } from 'vitest/config';
 
+const resolveGeneratedConfig = (): Plugin => ({
+    name: 'resolve-generated-config',
+    resolveId(id) {
+        if (id.replace(/\\/g, '/').endsWith('/config/config')) {
+            return path.resolve(__dirname, 'src/config/config.prod.ts');
+        }
+        return null;
+    }
+});
+
 const parcelBundleText = (): Plugin => ({
     name: 'parcel-bundle-text',
     resolveId(id, importer) {
@@ -20,7 +30,7 @@ const parcelBundleText = (): Plugin => ({
 });
 
 export default defineConfig({
-    plugins: [parcelBundleText()],
+    plugins: [resolveGeneratedConfig(), parcelBundleText()],
     esbuild: {
         jsx: 'automatic'
     },

@@ -22,7 +22,7 @@ export const ProjectName = (props: Props) => {
     const settings = useCallback(() => {
         const getSettings = getConfiguration(['accounts']);
         getSettings.then((settings) => {
-            setProjectDirectoryPrefix(settings.accounts[0].projectDirectoryPrefix ?? '');
+            setProjectDirectoryPrefix(settings.accounts[0]?.projectDirectoryPrefix ?? '');
         });
     }, []);
 
