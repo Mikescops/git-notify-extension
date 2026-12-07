@@ -36,39 +36,39 @@ getConfiguration(['accounts', 'refreshRate']).then(async (settings) => {
     });
 });
 
-browser.runtime.onMessage.addListener((message) => {
+browser.runtime.onMessage.addListener((message: any) => {
     if (message.type === 'ping') {
         return Promise.resolve('pong');
     }
 
     if (message.type === 'getLatestDataFromGitLab') {
-        return new Promise(async (resolve) => {
+        return (async () => {
             try {
                 const { collectedErrors } = await routine({});
                 await setGlobalError(null);
-                resolve(collectedErrors.length === 0);
+                return collectedErrors.length === 0;
             } catch (error) {
                 if (error instanceof Error) {
                     await setGlobalError(error);
                 }
-                resolve(false);
+                return false;
             }
-        });
+        })();
     }
 
     if (message.type === 'testAccount') {
-        return new Promise(async (resolve) => {
+        return (async () => {
             try {
                 const { collectedErrors } = await routine({ accountUuids: [message.accountUuid] });
                 await setGlobalError(null);
-                resolve(collectedErrors.length === 0);
+                return collectedErrors.length === 0;
             } catch (error) {
                 if (error instanceof Error) {
                     await setGlobalError(error);
                 }
-                resolve(false);
+                return false;
             }
-        });
+        })();
     }
 
     if (message.type === 'setTodoAsDone') {

@@ -1,12 +1,15 @@
 body {
     font-family: Arial;
     margin: 0;
+    background: var(--bgColor-default);
+    color: var(--fgColor-default);
 }
 
 .container {
     width: 700px;
     padding: 8px;
     border-radius: 2px;
+    background: var(--bgColor-default);
 }
 
 .hidden {
@@ -63,11 +66,17 @@ body {
     text-overflow: ellipsis;
     text-wrap: nowrap;
     overflow: hidden;
+    color: var(--fgColor-default);
+}
+
+.mrTitleApproved {
+    color: var(--fgColor-success);
 }
 
 .mrBranchNameParent {
     align-self: center;
     display: inline-flex;
+    margin-right: 8px;
 }
 
 .mrBranchName {
@@ -82,9 +91,33 @@ body {
 .mrLabel {
     margin-right: 4px;
     overflow: auto;
-    border: var(--color-border-subtle);
+    border: var(--borderColor-muted);
     align-self: normal;
     display: inline-flex;
+}
+
+.labelMuted {
+    color: var(--fgColor-muted);
+    background: var(--bgColor-default);
+}
+
+.threadsOpen {
+    color: var(--fgColor-onEmphasis);
+    background: #fd7e14;
+}
+
+.issueLabel {
+    margin: 4px;
+}
+
+.pipelineBadge {
+    color: var(--fgColor-onEmphasis);
+    padding: 0 3px;
+    cursor: pointer;
+}
+
+.pipelineBadge:hover {
+    box-shadow: 0 0 5px 0 currentColor;
 }
 
 .mrApproved {
@@ -111,6 +144,7 @@ body {
     vertical-align: top !important;
     align-self: normal;
     display: inline-flex;
+    margin-right: 8px;
 }
 
 .statusMark {
@@ -148,4 +182,154 @@ body {
 .progressBar {
     flex: 1;
     margin: 18px 10px 5px 5px;
+}
+
+.itemRow {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.itemMain {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1;
+    margin-right: 8px;
+}
+
+.itemMeta {
+    display: flex;
+}
+
+.itemBreak {
+    flex-basis: 100%;
+    width: 0;
+}
+
+.itemDetails {
+    width: 100%;
+}
+
+.hiddenSummary {
+    display: none;
+}
+
+.todoAlign {
+    display: flex;
+    align-items: center;
+}
+
+.todoAvatar {
+    margin-right: 8px;
+}
+
+.footer {
+    display: flex;
+    flex-wrap: nowrap;
+}
+
+.footerActions {
+    display: flex;
+    flex-wrap: nowrap;
+    margin-top: 6px;
+}
+
+.footerButton {
+    margin-right: 8px;
+}
+
+.loading {
+    display: flex;
+    flex-wrap: nowrap;
+    height: 320px;
+    overflow-y: auto;
+    align-items: center;
+    justify-content: center;
+}
+
+.errorFlash {
+    margin: 8px;
+}
+
+.errorAccount {
+    font-weight: bold;
+}
+
+.onboardingContent {
+    margin: 40px 80px;
+    padding: 0 20px;
+    border: solid 1px var(--borderColor-muted);
+    border-top: none;
+    border-bottom: none;
+}
+
+.onboardingHeading {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+}
+
+.onboardingItem {
+    margin-left: 0;
+}
+
+.pickForm {
+    margin: 16px;
+}
+
+.pickRow {
+    display: flex;
+    flex-wrap: nowrap;
+}
+
+.pickRepick {
+    margin-left: 8px;
+}
+
+.pickResult {
+    display: flex;
+    flex-wrap: nowrap;
+    margin: 16px;
+    align-items: center;
+}
+
+.pickResultText {
+    margin-left: 8px;
+}
+
+.pickName {
+    font-size: 18px;
+    color: var(--fgColor-default);
+}
+
+.navItem {
+    --nav-rgb: 200, 200, 200;
+}
+
+.navItem:hover {
+    background-color: rgba(var(--nav-rgb), 0.1);
+}
+
+.navItem[aria-current='page'] {
+    background-color: rgba(var(--nav-rgb), 0.2);
+}
+
+.navItem[aria-current='page'] span[data-component='text'] {
+    font-weight: 400;
+}
+
+.navItem span:last-child span {
+    background-color: rgb(var(--nav-rgb));
+    color: #fff;
+}
+
+.tooltipTrigger {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
 }

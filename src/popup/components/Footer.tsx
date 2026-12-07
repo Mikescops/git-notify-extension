@@ -1,6 +1,6 @@
 import * as browser from 'webextension-polyfill';
 import { useCallback } from 'react';
-import { Box, Tooltip, ProgressBar, Button, Link } from '@primer/react';
+import { Tooltip, ProgressBar, Button, LinkButton } from '@primer/react';
 import { SyncIcon, VersionsIcon, PeopleIcon, GearIcon } from '@primer/octicons-react';
 import { getHumanReadableDate } from '../helpers';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
@@ -25,17 +25,12 @@ export const Footer = (props: Props) => {
         if (appStatus !== 'success' || mrData === null) {
             return -1;
         }
-        let mrNumber = 0;
-        let mrTotal = 0;
-        if (currentTab === 'to_review') {
-            mrTotal = mrData.mrReceived?.length ?? 0;
-            mrNumber = mrTotal - mrData.mrToReview;
-        } else if (currentTab === 'under_review') {
-            mrTotal = mrData.mrGiven?.length ?? 0;
-            mrNumber = mrData.mrReviewed;
-        } else {
+        if (currentTab !== 'to_review' && currentTab !== 'under_review') {
             return -1;
         }
+        const mrTotal =
+            currentTab === 'to_review' ? (mrData.mrReceived?.length ?? 0) : (mrData.mrGiven?.length ?? 0);
+        const mrNumber = currentTab === 'to_review' ? mrTotal - mrData.mrToReview : mrData.mrReviewed;
         let rate = 0;
         if (mrNumber && mrTotal) {
             rate = mrNumber / mrTotal;
@@ -44,60 +39,68 @@ export const Footer = (props: Props) => {
     }, [appStatus, mrData, currentTab]);
 
     return (
-        <Box display="flex" flexWrap="nowrap">
+        <div className="footer">
             <Tooltip
                 className={'progressBar'}
-                aria-label={
+                text={
                     getMrRatio() >= 0 ? `${getMrRatio()}% reviewed, keep the good work!` : 'Nothing to measure here...'
                 }
                 direction="n"
             >
-                <ProgressBar progress={getMrRatio()} />
+                <Button variant="invisible" className="tooltipTrigger" aria-label="Review progress">
+                    <ProgressBar progress={getMrRatio()} />
+                </Button>
             </Tooltip>
 
-            <Box display="flex" flexWrap="nowrap" style={{ marginTop: '6px' }}>
-                <Tooltip aria-label={'Last update: ' + getHumanReadableDate(mrData.lastUpdateDateUnix)} direction="n">
+            <div className="footerActions">
+                <Tooltip text={'Last update: ' + getHumanReadableDate(mrData.lastUpdateDateUnix)} direction="n">
                     <Button
-                        onClick={() => fetchData(true)}
+                        onClick={() => {
+                            if (appStatus !== 'loading') {
+                                fetchData(true);
+                            }
+                        }}
                         variant="default"
                         size="small"
-                        sx={{ mr: 2 }}
-                        disabled={appStatus === 'loading'}
+                        className="footerButton"
+                        aria-disabled={appStatus === 'loading'}
                     >
                         <SyncIcon /> Refresh
                     </Button>
                 </Tooltip>
 
-                <Tooltip aria-label={'Open your projects'} direction="n">
-                    <Link
+                <Tooltip text={'Open your projects'} direction="n">
+                    <LinkButton
                         href={gitlabAddress + '/dashboard/projects'}
                         onClick={(event: React.MouseEvent<HTMLElement>) =>
                             createNewTab(event, gitlabAddress + '/dashboard/projects')
                         }
+                        variant="default"
+                        size="small"
+                        className="footerButton"
                     >
-                        <Button variant="default" size="small" sx={{ mr: 2 }}>
-                            <VersionsIcon />
-                        </Button>
-                    </Link>
+                        <VersionsIcon />
+                    </LinkButton>
                 </Tooltip>
 
-                <Tooltip aria-label={'Open your groups'} direction="n">
-                    <Link
+                <Tooltip text={'Open your groups'} direction="n">
+                    <LinkButton
                         href={gitlabAddress + '/dashboard/groups'}
                         onClick={(event: React.MouseEvent<HTMLElement>) =>
                             createNewTab(event, gitlabAddress + '/dashboard/groups')
                         }
+                        variant="default"
+                        size="small"
+                        className="footerButton"
                     >
-                        <Button variant="default" size="small" sx={{ mr: 2 }}>
-                            <PeopleIcon />
-                        </Button>
-                    </Link>
+                        <PeopleIcon />
+                    </LinkButton>
                 </Tooltip>
 
                 <Button onClick={openSettings} variant="default" size="small">
                     <GearIcon /> Options
                 </Button>
-            </Box>
-        </Box>
+            </div>
+        </div>
     );
 };

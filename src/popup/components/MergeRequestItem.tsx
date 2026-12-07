@@ -1,13 +1,11 @@
-import { Avatar, ActionList, Box, Link, Label, Tooltip, Details, useDetails, IconButton, Button } from '@primer/react';
+import { Avatar, ActionList, Link, Label, Tooltip, Details, useDetails, IconButton, Button } from '@primer/react';
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, PlusIcon } from '@primer/octicons-react';
 import { AvatarWithTooltip, UserWithApproval } from './AvatarWithTooltip';
-import { calculateTimeElapsed, cleanupDescription, removeDuplicateObjectFromArray } from '../helpers';
+import { calculateTimeElapsed, cleanupDescription, removeDuplicateObjectFromArray, renderMarkdown } from '../helpers';
 import { createNewTab } from '../utils/createNewTab';
 import { PipelineBadge } from './PipelineBadge';
 import { MergeBadge } from './MergeBadge';
 import { ProjectName } from './ProjectName';
-import { MarkdownViewer } from '@primer/react/drafts';
-import { marked } from 'marked';
 import { UserSchema } from '@gitbeaker/rest';
 import { MergeRequestsDetails } from '../../common/types';
 
@@ -53,10 +51,9 @@ export const MergeRequestItem = ({ mr }: Props) => {
 
     return (
         <ActionList.Item className={mrApproved ? 'mrApproved mrItem' : 'mrItem'}>
-            <Box display="flex" flexWrap="wrap">
-                <Box mr={2} display={'flex'} flexWrap="wrap" flex={1}>
+            <div className="itemRow">
+                <div className="itemMain">
                     <IconButton
-                        as="div"
                         variant="invisible"
                         size="small"
                         className={'mrIconButton'}
@@ -65,26 +62,27 @@ export const MergeRequestItem = ({ mr }: Props) => {
                             setOpen(!(open ?? false));
                         }}
                         icon={open ? ChevronDownIcon : ChevronRightIcon}
-                        aria-labelledby="icon-button-label"
+                        aria-label="Toggle description"
                     />
                     <Link
                         as="a"
                         href={mr.web_url}
                         onClick={(event: React.MouseEvent<HTMLElement>) => createNewTab(event, mr.web_url)}
-                        className={'mrTitle'}
-                        sx={{ color: mr.approvals.approved ? 'success.fg' : 'fg.default' }}
-                        title={`${mr.title} - ${author.name}\n\n${cleanupDescription(mr.description)}`}
+                        className={mr.approvals.approved ? 'mrTitle mrTitleApproved' : 'mrTitle'}
+                        title={`${mr.title} - ${author.name}\n\n${cleanupDescription(mr.description ?? '')}`}
                     >
                         {mr.title}
                     </Link>
-                    <Box display="flex">
-                        <Tooltip
-                            sx={{ mr: 2 }}
-                            aria-label={author.name || ''}
-                            direction="e"
-                            className={'inline-avatar'}
-                        >
-                            <Avatar src={author.avatar_url} size={20} className={'avatar-small'} />
+                    <div className="itemMeta">
+                        <Tooltip text={author.name || 'Author'} direction="e" className={'inline-avatar'}>
+                            <Button
+                                variant="invisible"
+                                size="small"
+                                className="tooltipTrigger"
+                                aria-label={author.name || 'Author'}
+                            >
+                                <Avatar src={author.avatar_url} size={20} className={'avatar-small'} />
+                            </Button>
                         </Tooltip>
                         <ProjectName
                             textToCopy={mr.source_branch}
@@ -95,11 +93,8 @@ export const MergeRequestItem = ({ mr }: Props) => {
                         <MergeBadge mergeStatus={mr.merge_status} mrApproved={Boolean(mr.approvals.approved)} />
                         <Label
                             size="small"
-                            sx={{
-                                color: mr.blocking_discussions_resolved ? 'neutral.emphasis' : 'canvas.default',
-                                bg: mr.blocking_discussions_resolved ? 'canvas.default' : '#fd7e14'
-                            }}
-                            className={'mrLabel'}
+                            variant={mr.blocking_discussions_resolved ? 'secondary' : undefined}
+                            className={mr.blocking_discussions_resolved ? 'mrLabel labelMuted' : 'mrLabel threadsOpen'}
                             title={
                                 mr.blocking_discussions_resolved
                                     ? 'All threads are resolved'
@@ -108,42 +103,39 @@ export const MergeRequestItem = ({ mr }: Props) => {
                         >
                             <CommentDiscussionIcon /> &#160;{mr.user_notes_count}
                         </Label>
-                        <Label
-                            size="small"
-                            sx={{ color: 'neutral.emphasis', bg: 'canvas.default' }}
-                            className={'mrLabel'}
-                        >
+                        <Label size="small" variant="secondary" className={'mrLabel labelMuted'}>
                             <ClockIcon /> &#160;{timeElapsed}
                         </Label>
-                    </Box>
-                </Box>
-                <Box display={'flex'} className={'avatarsList'}>
+                    </div>
+                </div>
+                <div className={'avatarsList'}>
                     {avatarsUI}{' '}
                     {reviewers.length > 3 ? (
-                        <Tooltip
-                            className={'moreAssigneesIcon'}
-                            aria-label={`and ${reviewers.length - 3} more`}
-                            direction="w"
-                        >
-                            <PlusIcon />
+                        <Tooltip text={`and ${reviewers.length - 3} more`} direction="w">
+                            <Button
+                                variant="invisible"
+                                size="small"
+                                className="tooltipTrigger moreAssigneesIcon"
+                                aria-label={`and ${reviewers.length - 3} more`}
+                            >
+                                <PlusIcon />
+                            </Button>
                         </Tooltip>
                     ) : (
                         ''
                     )}
-                </Box>
-                <Box flexBasis={'100%'} width={0}></Box>
-                <Details {...getDetailsProps()} sx={{ width: '100%' }}>
-                    <Button as="summary" sx={{ display: 'none' }} hidden={true}>
+                </div>
+                <div className="itemBreak"></div>
+                <Details {...getDetailsProps()} className="itemDetails">
+                    <Button as="summary" className="hiddenSummary" hidden={true}>
                         hidden
                     </Button>
-                    <Box className={'markdownContent'} sx={{ bg: 'neutral.subtle' }}>
-                        <MarkdownViewer
-                            openLinksInNewTab={true}
-                            dangerousRenderedHTML={{ __html: marked.parse(cleanupDescription(mr.description)) }}
-                        />
-                    </Box>
+                    <div
+                        className={'markdownContent'}
+                        dangerouslySetInnerHTML={{ __html: renderMarkdown(mr.description ?? '') }}
+                    />
                 </Details>
-            </Box>
+            </div>
         </ActionList.Item>
     );
 };

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import * as browser from 'webextension-polyfill';
-import { Avatar, Box, Button, ActionList, Label, Link, Text, Tooltip } from '@primer/react';
+import { Avatar, Button, ActionList, Label, Link, Text, Tooltip } from '@primer/react';
 import { ClockIcon, CheckIcon } from '@primer/octicons-react';
 import { calculateTimeElapsed } from '../helpers';
 import { createNewTab } from '../utils/createNewTab';
@@ -52,11 +52,17 @@ export const TodoItem = (props: Props) => {
 
     return (
         <ActionList.Item className={visibility ? 'mrItem' : 'hidden'}>
-            <Box display="flex" flexWrap="wrap">
-                <Box className={'avatarsList'}>
-                    <Avatar src={todo.author.avatar_url} alt={todo.author.name} square size={40} sx={{ mr: 2 }} />
-                </Box>
-                <Box mr={2} style={{ flex: 1 }}>
+            <div className="itemRow">
+                <div className={'avatarsList'}>
+                    <Avatar
+                        src={todo.author.avatar_url}
+                        alt={todo.author.name}
+                        square
+                        size={40}
+                        className="todoAvatar"
+                    />
+                </div>
+                <div className="itemMain" style={{ flex: 1 }}>
                     <Link
                         as="a"
                         href={todo.target_url}
@@ -69,20 +75,20 @@ export const TodoItem = (props: Props) => {
                         <Text className={'todoBody'} title={todo.body}>
                             &#34;{todo.body}&#34;
                         </Text>
-                        <Label size="small" sx={{ color: 'neutral.emphasis' }} className={'mrLabel'}>
+                        <Label size="small" variant="secondary" className={'mrLabel labelMuted'}>
                             <ClockIcon /> &#160;{timeElapsed}
                         </Label>
                     </div>
-                </Box>
-                <Box display={'flex'} sx={{ alignItems: 'center' }}>
-                    <Tooltip aria-label={'Mark as done'} direction="w">
+                </div>
+                <div className="todoAlign">
+                    <Tooltip text={'Mark as done'} type="label" direction="w">
                         <Button variant="default" size="small" className={'mt-1'} onClick={setTodoAsDone}>
                             <CheckIcon />
                         </Button>
                     </Tooltip>
-                </Box>
+                </div>
                 {error ? <ErrorFlash error={error} /> : <></>}
-            </Box>
+            </div>
         </ActionList.Item>
     );
 };

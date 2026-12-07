@@ -10,25 +10,25 @@ interface Props {
 export const MergeBadge = (props: Props) => {
     const { mergeStatus, mrApproved } = props;
 
-    let bg = 'danger.emphasis';
+    let variant: 'danger' | 'success' | 'attention' = 'danger';
     let title = 'Cannot be merged, you may need to rebase first.';
     let icon = <GitPullRequestClosedIcon />;
 
     if (mergeStatus === 'can_be_merged' && mrApproved) {
-        bg = 'success.emphasis';
+        variant = 'success';
         title = 'Approved and mergeable!';
         icon = <GitMergeIcon />;
     }
 
     if (mergeStatus !== 'can_be_merged' && mrApproved) {
-        bg = 'attention.emphasis';
+        variant = 'attention';
         title = 'Approved but you may need to rebase before merging.';
         icon = <GitPullRequestDraftIcon />;
     }
 
     if (mergeStatus !== 'can_be_merged' && !mrApproved) {
         return (
-            <Label size="small" sx={{ color: 'canvas.default', bg }} className={'mrLabel'} title={title}>
+            <Label size="small" variant={variant} className={'mrLabel'} title={title}>
                 {icon}
             </Label>
         );

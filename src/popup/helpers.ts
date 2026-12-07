@@ -1,3 +1,4 @@
+import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 
 export const calculateTimeElapsed = (timestamp: number | string) => {
@@ -43,4 +44,11 @@ export const cleanupDescription = (description: string) => {
     return sanitizeHtml(description, {
         allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'summary', 'details'])
     });
+};
+
+export const renderMarkdown = (description: string) => {
+    if (!description || typeof description !== 'string') {
+        return '';
+    }
+    return cleanupDescription(String(marked.parse(description, { async: false })));
 };

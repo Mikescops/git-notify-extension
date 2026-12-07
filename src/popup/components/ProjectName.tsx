@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RepoIcon } from '@primer/octicons-react';
-import { Tooltip, BranchName } from '@primer/react';
+import { Tooltip, BranchName, Button } from '@primer/react';
 import { getConfiguration } from '../../common/storage';
 
 interface Props {
@@ -29,19 +29,20 @@ export const ProjectName = (props: Props) => {
 
     return (
         <Tooltip
-            aria-label={copyBranchStatus ? '✔️ Copied' : `📋 Copy ${props.label ?? 'name'} to clipboard`}
+            text={copyBranchStatus ? '✔️ Copied' : `📋 Copy ${props.label ?? 'name'} to clipboard`}
             direction="e"
             className={'mrBranchNameParent'}
-            sx={{ mr: 2 }}
         >
-            <BranchName
-                as={'span'}
-                className={'mrBranchName'}
-                title={props.textToCopy}
+            <Button
+                variant="invisible"
+                className="tooltipTrigger"
+                aria-label={`Copy ${props.label ?? 'name'} to clipboard`}
                 onClick={async () => await copyToClipboard(props.textToCopy)}
             >
-                <RepoIcon /> {props.projectName.replace(projectDirectoryPrefix, '')}
-            </BranchName>
+                <BranchName as={'span'} className={'mrBranchName'} title={props.textToCopy}>
+                    <RepoIcon /> {props.projectName.replace(projectDirectoryPrefix, '')}
+                </BranchName>
+            </Button>
         </Tooltip>
     );
 };

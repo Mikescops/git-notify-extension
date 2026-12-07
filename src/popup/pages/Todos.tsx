@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type JSX } from 'react';
 import { Button, ActionList } from '@primer/react';
 import { CheckIcon } from '@primer/octicons-react';
 import * as browser from 'webextension-polyfill';
@@ -35,7 +35,7 @@ export const Todos = (props: Props): JSX.Element => {
                     </Button>
                 </div>
             ) : null}
-            <ActionList className={'mrList'}>
+            <ActionList className={'mrList'} role="list">
                 {props.todos.map((todo: TodoSchema) => (
                     <TodoItem todo={todo} key={todo.id} />
                 ))}

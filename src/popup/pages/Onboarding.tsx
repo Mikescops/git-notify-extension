@@ -6,22 +6,13 @@ import { createNewTab } from '../utils/createNewTab';
 export const Onboarding = () => {
     return (
         <PageLayout>
-            <PageLayout.Content
-                sx={{
-                    margin: '40px 80px',
-                    padding: '0 20px',
-                    border: 'solid 1px',
-                    borderColor: 'neutral.subtle',
-                    borderTop: 'none',
-                    borderBottom: 'none'
-                }}
-            >
-                <Heading sx={{ fontSize: 4, mb: 2 }}>Welcome to Git Notify for GitLab!</Heading>
+            <PageLayout.Content className="onboardingContent">
+                <Heading className="onboardingHeading">Welcome to Git Notify for GitLab!</Heading>
 
                 <ActionList>
                     <ActionList.Item
                         variant="danger"
-                        sx={{ marginLeft: 0 }}
+                        className="onboardingItem"
                         onClick={() => browser.runtime.openOptionsPage()}
                     >
                         <ActionList.LeadingVisual>
@@ -33,7 +24,7 @@ export const Onboarding = () => {
                         </ActionList.TrailingVisual>
                     </ActionList.Item>
                     <ActionList.Item
-                        sx={{ marginLeft: 0 }}
+                        className="onboardingItem"
                         onClick={(event) => createNewTab(event, 'https://github.com/Mikescops/git-notify-extension')}
                     >
                         <ActionList.LeadingVisual>
@@ -42,7 +33,7 @@ export const Onboarding = () => {
                         github.com/Mikescops/git-notify-extension
                     </ActionList.Item>
                     <ActionList.Item
-                        sx={{ marginLeft: 0 }}
+                        className="onboardingItem"
                         onClick={(event) => createNewTab(event, 'https://me.pixelswap.fr/')}
                     >
                         <ActionList.LeadingVisual>

@@ -1,8 +1,10 @@
-import { Avatar, Tooltip } from '@primer/react';
+import { Avatar, Button, Tooltip } from '@primer/react';
 import { CheckIcon } from '@primer/octicons-react';
-import { UserSchema } from '@gitbeaker/rest';
 
-export interface UserWithApproval extends UserSchema {
+export interface UserWithApproval {
+    id: number;
+    name: string;
+    avatar_url: string;
     approved?: boolean;
 }
 
@@ -22,9 +24,13 @@ export const AvatarWithTooltip = (props: Props) => {
     );
 
     return (
-        <Tooltip aria-label={assignee.name} direction={props.direction ?? 'w'}>
-            {assignee.approved ? approvedMark : null}
-            <Avatar src={assignee.avatar_url} alt={assignee.name} square size={props.size ?? 40} />
+        <Tooltip text={assignee.name} direction={props.direction ?? 'w'}>
+            <Button variant="invisible" className="tooltipTrigger" aria-label={assignee.name}>
+                <span>
+                    {assignee.approved ? approvedMark : null}
+                    <Avatar src={assignee.avatar_url} alt={assignee.name} square size={props.size ?? 40} />
+                </span>
+            </Button>
         </Tooltip>
     );
 };
