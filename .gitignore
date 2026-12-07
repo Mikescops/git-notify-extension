@@ -98,3 +98,9 @@ dist
 .parcel-cache
 parcel-bundle-reports
 .DS_Store
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+blob-report/

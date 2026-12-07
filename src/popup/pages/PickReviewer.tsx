@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Autocomplete, FormControl, Button, Box, Text } from '@primer/react';
+import { Autocomplete, FormControl, Button, Text } from '@primer/react';
 import { PeopleIcon, SyncIcon } from '@primer/octicons-react';
 import * as browser from 'webextension-polyfill';
 import { AvatarWithTooltip } from '../components/AvatarWithTooltip';
@@ -23,8 +23,8 @@ export const PickReviewer = () => {
     useEffect(() => {
         browser.runtime
             .sendMessage({ type: 'getProjectsList' })
-            .then((response: GroupSchema[]) => {
-                const groups = response.map((project) => {
+            .then((response) => {
+                const groups = (response as GroupSchema[]).map((project) => {
                     return { text: project.name, id: project.id };
                 });
                 setGroupsList(groups);
@@ -38,8 +38,9 @@ export const PickReviewer = () => {
         browser.runtime
             .sendMessage({ type: 'getMembersOfGroup', groupId: selectedGroup })
             .then((response) => {
-                setMembersOfGroup(response);
-                pickSomeone(response);
+                const members = response as GroupMember[];
+                setMembersOfGroup(members);
+                pickSomeone(members);
                 setValue(groupIds[0].text);
                 setLoadingMembers(false);
             })
@@ -52,11 +53,15 @@ export const PickReviewer = () => {
 
     return (
         <>
-            <FormControl sx={{ margin: 3 }}>
+            <FormControl className="pickForm">
                 <FormControl.Label>Select a group</FormControl.Label>
+                <FormControl.Caption>
+                    Choose a GitLab group to pick a reviewer from its members.
+                </FormControl.Caption>
                 <Autocomplete>
-                    <Box display="flex" flexWrap="nowrap">
+                    <div className="pickRow">
                         <Autocomplete.Input
+                            block
                             value={value}
                             onChange={handleInputChange}
                             leadingVisual={PeopleIcon}
@@ -68,13 +73,13 @@ export const PickReviewer = () => {
                                 icon={SyncIcon}
                                 variant="invisible"
                                 size="medium"
-                                sx={{ ml: 2 }}
+                                className="pickRepick"
                                 onClick={() => pickSomeone(membersOfGroup)}
                             >
                                 Repick
                             </Button>
                         ) : null}
-                    </Box>
+                    </div>
                     <Autocomplete.Menu
                         items={groups as any}
                         selectedItemIds={[]}
@@ -86,17 +91,15 @@ export const PickReviewer = () => {
             </FormControl>
 
             {selectedMember ? (
-                <Box display="flex" flexWrap="nowrap" sx={{ margin: 3, alignItems: 'center' }}>
+                <div className="pickResult">
                     <AvatarWithTooltip assignee={selectedMember} direction="e" size={60} />{' '}
-                    <Box sx={{ ml: 2 }}>
-                        <Text sx={{ fontSize: 18, color: 'fg.default' }}>
+                    <div className="pickResultText">
+                        <Text className="pickName">
                             <strong>{selectedMember.name}</strong> has been chosen
                         </Text>
-                        <Text as="div" sx={{ color: 'fg.default' }}>
-                            currently assigned to {selectedMember.mergeRequestsCount} opened PRs
-                        </Text>
-                    </Box>
-                </Box>
+                        <Text as="div">currently assigned to {selectedMember.mergeRequestsCount} opened PRs</Text>
+                    </div>
+                </div>
             ) : null}
         </>
     );

@@ -1,17 +1,18 @@
 import localforage from 'localforage';
 import { IssueSchema, TodoSchema } from '@gitbeaker/rest';
 import { ErrorKeys, MergeRequestsDetails } from '../types';
+import { isStoredError, StoredError, toError } from './storedError';
 
 const accountStorageInstances = new Map<string, LocalForage>();
 
 export interface AccountData {
     mrReviewed: number;
     mrToReview: number;
-    mrReceived: MergeRequestsDetails[] | Error;
-    mrGiven: MergeRequestsDetails[] | Error;
-    myDrafts: MergeRequestsDetails[] | Error;
-    issues: IssueSchema[] | Error;
-    todos: TodoSchema[] | Error;
+    mrReceived: MergeRequestsDetails[];
+    mrGiven: MergeRequestsDetails[];
+    myDrafts: MergeRequestsDetails[];
+    issues: IssueSchema[];
+    todos: TodoSchema[];
     lastUpdateDateUnix: number;
     errors: Partial<Record<ErrorKeys, Error>>;
 }
@@ -50,12 +51,39 @@ export const clearAccountStorage = async (accountUuid: string) => {
     });
 };
 
+const readList = <T>(value: unknown, onError: (error: Error) => void): T[] => {
+    if (Array.isArray(value)) {
+        return value as T[];
+    }
+    if (isStoredError(value)) {
+        onError(toError(value));
+    }
+    return [];
+};
+
+const mergeStoredErrors = (
+    stored: Partial<Record<ErrorKeys, StoredError | Error>> | null,
+    generalError: unknown
+): Partial<Record<ErrorKeys, Error>> => {
+    const errors: Partial<Record<ErrorKeys, Error>> = {};
+    if (stored) {
+        for (const [key, value] of Object.entries(stored) as [ErrorKeys, StoredError | Error][]) {
+            if (isStoredError(value)) {
+                errors[key] = toError(value);
+            }
+        }
+    }
+    if (isStoredError(generalError)) {
+        errors.general = toError(generalError);
+    }
+    return errors;
+};
+
 /**
  * Retrieve all data for a specific account.
  */
 export const getAccountData = async (accountUuid: string): Promise<AccountData> => {
     const accountStorage = getOrCreateAccountStorage(accountUuid);
-
     const errors: Partial<Record<ErrorKeys, Error>> = {};
 
     const safeFetch = async <T>(key: string): Promise<T | null> => {
@@ -68,31 +96,54 @@ export const getAccountData = async (accountUuid: string): Promise<AccountData> 
         }
     };
 
-    const [mrReviewed, mrToReview, mrReceived, mrGiven, myDrafts, issues, todos, lastUpdateDateUnix, generalError] =
-        await Promise.all([
-            safeFetch<number>('mrReviewed'),
-            safeFetch<number>('mrToReview'),
-            safeFetch<MergeRequestsDetails[] | Error>('mrReceived'),
-            safeFetch<MergeRequestsDetails[] | Error>('mrGiven'),
-            safeFetch<MergeRequestsDetails[] | Error>('myDrafts'),
-            safeFetch<IssueSchema[] | Error>('issues'),
-            safeFetch<TodoSchema[] | Error>('todos'),
-            safeFetch<number>('lastUpdateDateUnix'),
-            safeFetch<Error>('error')
-        ]);
+    const [
+        mrReviewed,
+        mrToReview,
+        mrReceived,
+        mrGiven,
+        myDrafts,
+        issues,
+        todos,
+        lastUpdateDateUnix,
+        generalError,
+        storedErrors
+    ] = await Promise.all([
+        safeFetch<number>('mrReviewed'),
+        safeFetch<number>('mrToReview'),
+        safeFetch<unknown>('mrReceived'),
+        safeFetch<unknown>('mrGiven'),
+        safeFetch<unknown>('myDrafts'),
+        safeFetch<unknown>('issues'),
+        safeFetch<unknown>('todos'),
+        safeFetch<number>('lastUpdateDateUnix'),
+        safeFetch<unknown>('error'),
+        safeFetch<Partial<Record<ErrorKeys, StoredError | Error>>>('errors')
+    ]);
+
+    const fieldErrors = mergeStoredErrors(storedErrors, generalError);
 
     return {
         mrReviewed: mrReviewed || 0,
         mrToReview: mrToReview || 0,
-        mrReceived: mrReceived || (errors.mrReceived ? new Error('Error fetching mrReceived data') : []),
-        mrGiven: mrGiven || (errors.mrGiven ? new Error('Error fetching mrGiven data') : []),
-        myDrafts: myDrafts || (errors.myDrafts ? new Error('Error fetching myDrafts data') : []),
-        issues: issues || (errors.issues ? new Error('Error fetching issues data') : []),
-        todos: todos || (errors.todos ? new Error('Error fetching todos data') : []),
+        mrReceived: readList<MergeRequestsDetails>(mrReceived, (error) => {
+            fieldErrors.mrReceived = error;
+        }),
+        mrGiven: readList<MergeRequestsDetails>(mrGiven, (error) => {
+            fieldErrors.mrGiven = error;
+        }),
+        myDrafts: readList<MergeRequestsDetails>(myDrafts, (error) => {
+            fieldErrors.myDrafts = error;
+        }),
+        issues: readList<IssueSchema>(issues, (error) => {
+            fieldErrors.issues = error;
+        }),
+        todos: readList<TodoSchema>(todos, (error) => {
+            fieldErrors.todos = error;
+        }),
         lastUpdateDateUnix: lastUpdateDateUnix || 0,
         errors: {
-            ...(generalError ? { general: generalError } : {}),
-            ...(Object.keys(errors).length > 0 ? errors : {})
+            ...fieldErrors,
+            ...errors
         }
     };
 };

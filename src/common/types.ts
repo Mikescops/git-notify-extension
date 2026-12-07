@@ -2,8 +2,9 @@ import {
     Gitlab,
     ExpandedMergeRequestSchema,
     MergeRequestLevelMergeRequestApprovalSchema,
-    ApprovedByEntity,
-    UserSchema
+    ApprovedByEntitySchema,
+    MemberSchema,
+    TodoSchema
 } from '@gitbeaker/rest';
 
 export type GitlabAPI = InstanceType<typeof Gitlab>;
@@ -17,7 +18,7 @@ export interface MergeRequestsDetails extends ExpandedMergeRequestSchema {
 export interface Approvals {
     user_has_approved: boolean;
     approved: boolean;
-    approved_by: ApprovedByEntity[];
+    approved_by: ApprovedByEntitySchema[];
     // missing types here
 }
 
@@ -26,7 +27,7 @@ export interface GetSettingsResponse {
     alertBadgeCounters: number[];
 }
 
-export interface GroupMember extends UserSchema {
+export interface GroupMember extends MemberSchema {
     mergeRequestsCount: number;
 }
 
@@ -47,4 +48,8 @@ export interface Account {
     address: string;
     draftInToReviewTab: boolean;
     projectDirectoryPrefix: string;
+}
+
+export interface TodoWithAccount extends TodoSchema {
+    accountUuid: string;
 }

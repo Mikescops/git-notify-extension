@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RepoIcon } from '@primer/octicons-react';
 import { Tooltip, BranchName } from '@primer/react';
+import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { getConfiguration } from '../../common/storage';
 
 interface Props {
@@ -21,7 +22,7 @@ export const ProjectName = (props: Props) => {
     const settings = useCallback(() => {
         const getSettings = getConfiguration(['accounts']);
         getSettings.then((settings) => {
-            setProjectDirectoryPrefix(settings.accounts[0].projectDirectoryPrefix ?? '');
+            setProjectDirectoryPrefix(settings.accounts[0]?.projectDirectoryPrefix ?? '');
         });
     }, []);
 
@@ -29,19 +30,18 @@ export const ProjectName = (props: Props) => {
 
     return (
         <Tooltip
-            aria-label={copyBranchStatus ? '✔️ Copied' : `📋 Copy ${props.label ?? 'name'} to clipboard`}
+            type="label"
+            text={copyBranchStatus ? '✔️ Copied' : `📋 Copy ${props.label ?? 'name'} to clipboard`}
             direction="e"
-            className={'mrBranchNameParent'}
-            sx={{ mr: 2 }}
         >
-            <BranchName
-                as={'span'}
-                className={'mrBranchName'}
-                title={props.textToCopy}
+            <TooltipTrigger
+                className="mrBranchNameParent"
                 onClick={async () => await copyToClipboard(props.textToCopy)}
             >
-                <RepoIcon /> {props.projectName.replace(projectDirectoryPrefix, '')}
-            </BranchName>
+                <BranchName as={'span'} className={'mrBranchName'} title={props.textToCopy}>
+                    <RepoIcon /> {props.projectName.replace(projectDirectoryPrefix, '')}
+                </BranchName>
+            </TooltipTrigger>
         </Tooltip>
     );
 };

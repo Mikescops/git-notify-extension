@@ -1,4 +1,63 @@
 body {
-    font-family: 'Arial';
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
     margin: 0;
+    background: var(--bgColor-default);
+    color: var(--fgColor-default);
+}
+
+.optionsPage {
+    display: grid;
+    width: 500px;
+    padding: 8px 24px 8px 16px;
+    background: var(--bgColor-default);
+    gap: 4px;
+}
+
+.settingsCard {
+    display: grid;
+    border: 1px solid var(--borderColor-default);
+    padding: 16px;
+    border-radius: 6px;
+    gap: 16px;
+}
+
+.infoIcon {
+    color: var(--fgColor-accent);
+    vertical-align: text-bottom;
+}
+
+.fullWidthInput {
+    box-sizing: border-box;
+}
+
+.accountCard {
+    display: grid;
+    border: 1px solid var(--borderColor-default);
+    padding: 16px;
+    border-radius: 6px;
+    gap: 16px;
+}
+
+.accountUuid {
+    color: var(--fgColor-muted);
+    font-size: 12px;
+}
+
+.accountActions {
+    display: flex;
+    column-gap: 8px;
+}
+
+.tooltipTrigger {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: text-bottom;
 }

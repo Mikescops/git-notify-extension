@@ -1,6 +1,6 @@
-import { IssueSchema, TodoSchema } from '@gitbeaker/rest';
+import { IssueSchema } from '@gitbeaker/rest';
 import { getAccountData, getConfiguration } from '../../common/storage';
-import { ErrorKeys, MergeRequestsDetails } from '../../common/types';
+import { ErrorKeys, MergeRequestsDetails, TodoWithAccount } from '../../common/types';
 
 export interface MergeRequestSendMessageReply {
     mrReceived: MergeRequestsDetails[];
@@ -9,7 +9,7 @@ export interface MergeRequestSendMessageReply {
     mrReviewed: number;
     myDrafts: MergeRequestsDetails[];
     issues: IssueSchema[];
-    todos: TodoSchema[];
+    todos: TodoWithAccount[];
     lastUpdateDateUnix: number;
     errors: {
         uuid: string;
@@ -43,15 +43,17 @@ export const getMergeRequestList = async (): Promise<MergeRequestSendMessageRepl
             const data = await getAccountData(account.uuid);
 
             if (data) {
-                mergedData.mrReceived.push(...(!(data.mrReceived instanceof Error) ? data.mrReceived : []));
+                mergedData.mrReceived.push(...data.mrReceived);
                 mergedData.mrToReview += data.mrToReview;
-                mergedData.mrGiven.push(...(!(data.mrGiven instanceof Error) ? data.mrGiven : []));
+                mergedData.mrGiven.push(...data.mrGiven);
                 mergedData.mrReviewed += data.mrReviewed;
-                mergedData.myDrafts.push(...(!(data.myDrafts instanceof Error) ? data.myDrafts : []));
-                mergedData.issues.push(...(!(data.issues instanceof Error) ? data.issues : []));
-                mergedData.todos.push(...(!(data.todos instanceof Error) ? data.todos : []));
+                mergedData.myDrafts.push(...data.myDrafts);
+                mergedData.issues.push(...data.issues);
+                mergedData.todos.push(...data.todos.map((todo) => ({ ...todo, accountUuid: account.uuid })));
                 mergedData.lastUpdateDateUnix = Math.max(mergedData.lastUpdateDateUnix, data.lastUpdateDateUnix);
-                mergedData.errors = [...mergedData.errors, ...[{ uuid: account.uuid, errors: data.errors }]];
+                if (Object.keys(data.errors).length > 0) {
+                    mergedData.errors.push({ uuid: account.uuid, errors: data.errors });
+                }
             }
         }
 

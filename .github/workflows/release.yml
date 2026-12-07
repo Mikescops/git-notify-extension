@@ -16,7 +16,7 @@ jobs:
 
         strategy:
             matrix:
-                node-version: [22]
+                node-version: [24]
 
         steps:
             - name: Checkout code
@@ -49,10 +49,25 @@ jobs:
             - name: Install dependencies
               run: pnpm install
 
+            - name: Run unit tests
+              run: pnpm test
+
             - name: Build project
-              run: |
-                  npm run build:prod
-                  npm run zip
+              run: pnpm run build:prod
+
+            - name: Install Playwright Chromium
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: Run Playwright tests
+              run: pnpm exec playwright test
+              env:
+                  PLAYWRIGHT_EXTENSION_PATH: dist/mv3
+
+            - name: Lint
+              run: pnpm run lint
+
+            - name: Zip packages
+              run: pnpm run zip
 
             - name: Create Release
               id: create_release

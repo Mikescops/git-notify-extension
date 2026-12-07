@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { ThemeProvider, Box } from '@primer/react';
+import { ThemeProvider, BaseStyles } from '@primer/react';
 import { Nav } from './components/Nav';
 import { Content } from './components/Content';
 import { Footer } from './components/Footer';
@@ -11,6 +11,7 @@ import { GlobalError } from '../common/errors';
 import { getConfiguration } from '../common/storage';
 
 import './style.css';
+import './components/style.css';
 
 export const App = () => {
     const [appStatus, setAppStatus] = useState<AppStatus>('idle');
@@ -96,17 +97,19 @@ export const App = () => {
 
     return (
         <ThemeProvider colorMode="auto">
-            <Box className={'container'} sx={{ bg: 'canvas.default' }}>
-                <Nav currentTab={currentTab} setCurrentTab={setCurrentTab} mrData={mrData} />
-                <Content appStatus={appStatus} mrData={mrData} currentTab={currentTab} error={error} />
-                <Footer
-                    currentTab={currentTab}
-                    mrData={mrData}
-                    appStatus={appStatus}
-                    fetchData={fetchData}
-                    gitlabAddress={gitlabAddress}
-                />
-            </Box>
+            <BaseStyles>
+                <div className={'container'}>
+                    <Nav currentTab={currentTab} setCurrentTab={setCurrentTab} mrData={mrData} />
+                    <Content appStatus={appStatus} mrData={mrData} currentTab={currentTab} error={error} />
+                    <Footer
+                        currentTab={currentTab}
+                        mrData={mrData}
+                        appStatus={appStatus}
+                        fetchData={fetchData}
+                        gitlabAddress={gitlabAddress}
+                    />
+                </div>
+            </BaseStyles>
         </ThemeProvider>
     );
 };

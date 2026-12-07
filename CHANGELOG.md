@@ -1,0 +1,32 @@
+# Changelog
+
+## 3.0.0
+
+### Breaking
+
+- Settings now live in IndexedDB (localforage) instead of `browser.storage.local`. Existing 2.x token, host, and options are migrated into the first account on upgrade.
+- Multiple GitLab accounts are supported. Merge requests, issues, and to-dos are merged across accounts.
+- New accounts hide draft merge requests from **To Review** unless the account checkbox is on (2.x defaulted to showing them).
+- Default refresh interval is 60 seconds (2.x options UI defaulted to 40).
+
+### Added
+
+- Multi-account Options UI with per-account token, host, GitLab CE, drafts, path prefix, and Test connection.
+- System light and dark theme (Primer 38).
+- Rewritten to-do list with clearer copy and a **Done** control.
+- GitHub-flavored markdown in MR and issue descriptions (lists, tables, task lists, code, blockquotes).
+- Compact error banners instead of a stack dump.
+- Empty inbox copy: “You're all caught up”.
+- Vitest unit tests and Playwright Chromium e2e with screenshot artifacts.
+
+### Fixed
+
+- Fetch failures no longer look like an empty inbox.
+- Accounts without a UUID are backfilled so mark-as-done and per-account storage keep working.
+- Description markdown is parsed then sanitized (scripts, `javascript:` links, and iframes are stripped).
+
+### Known issues
+
+- MR, issue, and to-do rows still wrap nested controls in Primer ActionList items.
+- Pick reviewer, footer host, and draft-in-To-Review still follow the first account.
+- Firefox remains MV2 and is not covered by Playwright (Chromium MV3 only).

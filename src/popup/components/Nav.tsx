@@ -64,14 +64,8 @@ export const Nav = (props: Props) => {
                     aria-current={currentTab === item.navigation ? 'page' : undefined}
                     counter={item.counter}
                     icon={item.icon}
-                    sx={{
-                        ':hover': { backgroundColor: `rgba(${item.color}, 0.1)` },
-                        ':is([aria-current="page"])': {
-                            'backgroundColor': `rgba(${item.color}, 0.2)`,
-                            'span:is([data-component="text"])': { fontWeight: 400 }
-                        },
-                        'span:last-child': { span: { backgroundColor: `rgb(${item.color})`, color: '#fff' } }
-                    }}
+                    className="navItem"
+                    style={{ '--nav-rgb': item.color } as React.CSSProperties}
                 >
                     {item.label}
                 </UnderlineNav.Item>

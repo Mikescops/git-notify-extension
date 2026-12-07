@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { ActionList } from '@primer/react';
 import { EmptyItems } from '../components/EmptyItems';
 import { MergeRequestItem } from '../components/MergeRequestItem';
@@ -14,7 +15,7 @@ export const MergeRequests = (props: Props): JSX.Element => {
     }
 
     return (
-        <ActionList className={'mrList'}>
+        <ActionList className={'mrList'} role="list">
             {mergeRequests.map((mr: MergeRequestsDetails) => (
                 <MergeRequestItem mr={mr} key={mr.id} />
             ))}

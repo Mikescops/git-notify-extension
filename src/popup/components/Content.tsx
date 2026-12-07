@@ -25,15 +25,21 @@ export const Content = (props: Props) => {
 
     const [draftInToReviewTab, setDraftInToReviewTab] = useState<boolean>(true);
 
-    const displayErrorsForCurrentTab = () => {
-        const mapTabToErrorKey: Record<Exclude<TabId, 'pick'>, ErrorKeys> = {
-            to_review: 'mrReceived',
-            under_review: 'mrGiven',
-            drafts: 'myDrafts',
-            issues: 'issues',
-            todo_list: 'todos'
-        };
+    const mapTabToErrorKey: Record<Exclude<TabId, 'pick'>, ErrorKeys> = {
+        to_review: 'mrReceived',
+        under_review: 'mrGiven',
+        drafts: 'myDrafts',
+        issues: 'issues',
+        todo_list: 'todos'
+    };
 
+    const currentTabHasError =
+        currentTab !== 'pick' &&
+        mrData.errors.some(
+            (accountError) => accountError.errors[mapTabToErrorKey[currentTab]] || accountError.errors.general
+        );
+
+    const displayErrorsForCurrentTab = () => {
         if (currentTab === 'pick') {
             return;
         }
@@ -86,7 +92,7 @@ export const Content = (props: Props) => {
         return (
             <>
                 {displayErrorsForCurrentTab()}
-                <Issues issues={mrData.issues} />
+                {(mrData.issues.length > 0 || !currentTabHasError) && <Issues issues={mrData.issues} />}
             </>
         );
     }
@@ -95,7 +101,7 @@ export const Content = (props: Props) => {
         return (
             <>
                 {displayErrorsForCurrentTab()}
-                <Todos todos={mrData.todos} />
+                {(mrData.todos.length > 0 || !currentTabHasError) && <Todos todos={mrData.todos} />}
             </>
         );
     }
@@ -119,7 +125,9 @@ export const Content = (props: Props) => {
     return (
         <>
             {displayErrorsForCurrentTab()}
-            <MergeRequests mergeRequests={mergeRequestsToDisplay} />{' '}
+            {(mergeRequestsToDisplay.length > 0 || !currentTabHasError) && (
+                <MergeRequests mergeRequests={mergeRequestsToDisplay} />
+            )}
         </>
     );
 };

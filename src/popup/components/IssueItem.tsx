@@ -1,12 +1,11 @@
-import { Avatar, ActionList, Box, Link, Label, Tooltip, Button, Details, IconButton, useDetails } from '@primer/react';
+import { Avatar, ActionList, Link, Label, Tooltip, Button, Details, IconButton, useDetails } from '@primer/react';
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, PlusIcon } from '@primer/octicons-react';
+import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { AvatarWithTooltip } from './AvatarWithTooltip';
-import { calculateTimeElapsed, cleanupDescription } from '../helpers';
+import { calculateTimeElapsed, cleanupDescription, renderMarkdown } from '../helpers';
 import { createNewTab } from '../utils/createNewTab';
 import { ProjectName } from './ProjectName';
-import { MarkdownViewer } from '@primer/react/drafts';
 import { IssueSchema, UserSchema } from '@gitbeaker/rest';
-import { marked } from 'marked';
 
 interface Props {
     issue: IssueSchema;
@@ -25,7 +24,7 @@ export const IssueItem = ({ issue }: Props) => {
         });
     const labels = issue.labels?.map((label) => {
         return (
-            <Label sx={{ m: 0.8 }} key={label.toString()}>
+            <Label className="issueLabel" key={label.toString()}>
                 {label.toString().replace('::', ' | ')}
             </Label>
         );
@@ -37,10 +36,9 @@ export const IssueItem = ({ issue }: Props) => {
 
     return (
         <ActionList.Item className={'mrItem'}>
-            <Box display="flex" flexWrap="wrap">
-                <Box mr={2} display={'flex'} flexWrap="wrap" flex={1}>
+            <div className="itemRow">
+                <div className="itemMain">
                     <IconButton
-                        as="div"
                         variant="invisible"
                         size="small"
                         className={'mrIconButton'}
@@ -49,71 +47,62 @@ export const IssueItem = ({ issue }: Props) => {
                             setOpen(!(open ?? false));
                         }}
                         icon={open ? ChevronDownIcon : ChevronRightIcon}
-                        aria-labelledby="icon-button-label"
+                        aria-label="Toggle description"
                     />
                     <Link
                         as="a"
                         href={issue.web_url}
                         onClick={(event: React.MouseEvent<HTMLElement>) => createNewTab(event, issue.web_url)}
                         className={'mrTitle'}
-                        sx={{ color: 'fg.default' }}
-                        title={`${issue.title} - ${author.name}\n${cleanupDescription(issue.description)}`}
+                        title={`${issue.title} - ${author.name}\n${cleanupDescription(issue.description ?? '')}`}
                     >
                         {issue.title}
                     </Link>
-                    <Box display="flex">
-                        <Tooltip sx={{ mr: 2 }} aria-label={author.name} direction="e" className={'inline-avatar'}>
-                            <Avatar src={author.avatar_url} size={20} className={'avatar-small'} />
+                    <div className="itemMeta">
+                        <Tooltip type="label" text={author.name} direction="e">
+                            <TooltipTrigger className="inline-avatar">
+                                <Avatar src={author.avatar_url} size={20} className={'avatar-small'} />
+                            </TooltipTrigger>
                         </Tooltip>
                         <ProjectName
                             textToCopy={issue.references.full}
                             projectName={issue.references.full}
                             label={'issue reference'}
                         />
-                        <Label
-                            size="small"
-                            sx={{ color: 'neutral.emphasis', bg: 'canvas.default' }}
-                            className={'mrLabel'}
-                        >
+                        <Label size="small" variant="secondary" className={'mrLabel labelMuted'}>
                             <CommentDiscussionIcon /> &#160;{issue.user_notes_count}
                         </Label>
-                        <Label
-                            size="small"
-                            sx={{ color: 'neutral.emphasis', bg: 'canvas.default' }}
-                            className={'mrLabel'}
-                        >
+                        <Label size="small" variant="secondary" className={'mrLabel labelMuted'}>
                             <ClockIcon /> &#160;{timeElapsed}
                         </Label>
-                    </Box>
-                </Box>
-                <Box display={'flex'} className={'avatarsList'}>
-                    {avatars}{' '}
+                    </div>
+                </div>
+                <div className={'avatarsList'}>
+                    {avatars}
                     {assignees.length > 3 ? (
-                        <Tooltip
-                            className={'moreAssigneesIcon'}
-                            aria-label={`and ${assignees.length - 3} more`}
-                            direction="w"
-                        >
-                            <PlusIcon />
+                        <Tooltip type="label" text={`and ${assignees.length - 3} more`} direction="w">
+                            <TooltipTrigger className="moreAssigneesIcon">
+                                <PlusIcon />
+                            </TooltipTrigger>
                         </Tooltip>
-                    ) : (
-                        ''
-                    )}
-                </Box>
-                <Details {...getDetailsProps()} sx={{ width: '100%' }}>
-                    <Button as="summary" sx={{ display: 'none' }} hidden={true}>
+                    ) : null}
+                </div>
+                <Details
+                    {...getDetailsProps()}
+                    className="itemDetails"
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
+                >
+                    <Button as="summary" className="hiddenSummary" hidden={true}>
                         hidden
                     </Button>
-                    <Box className={'markdownContent'} sx={{ bg: 'neutral.subtle' }}>
-                        <MarkdownViewer
-                            openLinksInNewTab={true}
-                            dangerousRenderedHTML={{ __html: marked.parse(cleanupDescription(issue.description)) }}
-                        />
+                    <div className={'markdownContent'}>
+                        <div dangerouslySetInnerHTML={{ __html: renderMarkdown(issue.description ?? '') }} />
                         <br />
                         {labels}
-                    </Box>
+                    </div>
                 </Details>
-            </Box>
+            </div>
         </ActionList.Item>
     );
 };

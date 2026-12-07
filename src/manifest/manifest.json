@@ -1,6 +1,6 @@
 {
     "manifest_version": 3,
-    "version": "2.3.0",
+    "version": "3.0.0",
     "name": "Git Notify",
     "short_name": "Git Notify",
     "description": "Don't miss any GitLab merge requests or issues and rocket up your productivity.",
@@ -17,7 +17,12 @@
         "page": "../options/options.html"
     },
     "action": {
-        "default_popup": "../popup/popup.html"
+        "default_popup": "../popup/popup.html",
+        "default_icon": {
+            "48": "../../assets/icons/icon-48.png",
+            "96": "../../assets/icons/icon-96.png",
+            "128": "../../assets/icons/icon-128.png"
+        }
     },
     "web_accessible_resources": [
         {

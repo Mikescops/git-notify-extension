@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { ActionList } from '@primer/react';
 import { EmptyItems } from '../components/EmptyItems';
 import { IssueItem } from '../components/IssueItem';
@@ -12,7 +13,7 @@ export const Issues = (props: Props): JSX.Element => {
         return <EmptyItems />;
     }
     return (
-        <ActionList className={'mrList'}>
+        <ActionList className={'mrList'} role="list">
             {props.issues.map((issue: IssueSchema) => (
                 <IssueItem issue={issue} key={issue.id} />
             ))}
