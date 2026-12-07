@@ -30,6 +30,48 @@ export const setBadgeText = vi.fn(async () => undefined);
 export const setBadgeBackgroundColor = vi.fn(async () => undefined);
 export const setBadgeTextColor = vi.fn(async () => undefined);
 
+const localStorageData: Record<string, unknown> = {};
+
+const readLocalStorage = (keys?: string | string[] | Record<string, unknown> | null) => {
+    if (keys == null) {
+        return { ...localStorageData };
+    }
+    if (typeof keys === 'string') {
+        return keys in localStorageData ? { [keys]: localStorageData[keys] } : {};
+    }
+    if (Array.isArray(keys)) {
+        const result: Record<string, unknown> = {};
+        for (const key of keys) {
+            if (key in localStorageData) {
+                result[key] = localStorageData[key];
+            }
+        }
+        return result;
+    }
+    const result: Record<string, unknown> = { ...keys };
+    for (const key of Object.keys(keys)) {
+        if (key in localStorageData) {
+            result[key] = localStorageData[key];
+        }
+    }
+    return result;
+};
+
+export const storageLocalGet = vi.fn(async (keys?: string | string[] | Record<string, unknown> | null) => {
+    return readLocalStorage(keys);
+});
+
+export const storageLocalSet = vi.fn(async (items: Record<string, unknown>) => {
+    Object.assign(localStorageData, items);
+});
+
+export const storageLocalRemove = vi.fn(async (keys: string | string[]) => {
+    const list = Array.isArray(keys) ? keys : [keys];
+    for (const key of list) {
+        delete localStorageData[key];
+    }
+});
+
 export const browserMock = {
     runtime: {
         sendMessage,
@@ -46,6 +88,13 @@ export const browserMock = {
     browserAction: {
         setBadgeText,
         setBadgeBackgroundColor
+    },
+    storage: {
+        local: {
+            get: storageLocalGet,
+            set: storageLocalSet,
+            remove: storageLocalRemove
+        }
     }
 };
 
@@ -57,4 +106,10 @@ export const resetBrowserMocks = () => {
     setBadgeText.mockClear();
     setBadgeBackgroundColor.mockClear();
     setBadgeTextColor.mockClear();
+    storageLocalGet.mockClear();
+    storageLocalSet.mockClear();
+    storageLocalRemove.mockClear();
+    for (const key of Object.keys(localStorageData)) {
+        delete localStorageData[key];
+    }
 };

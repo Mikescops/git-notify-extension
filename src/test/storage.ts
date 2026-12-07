@@ -1,5 +1,6 @@
 import localforage from 'localforage';
 import { AccountData } from '../common/storage/accountData';
+import { resetLegacyMigration } from '../common/storage/legacyMigration';
 import { Configuration } from '../common/types';
 import { testAccount } from './fixtures';
 
@@ -76,4 +77,5 @@ export const resetStorage = async (): Promise<void> => {
     await configStore.clear();
     await errorStore.clear();
     await accountStore.clear();
+    resetLegacyMigration();
 };

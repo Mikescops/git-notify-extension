@@ -78,16 +78,14 @@ export const IssueItem = ({ issue }: Props) => {
                     </div>
                 </div>
                 <div className={'avatarsList'}>
-                    {avatars}{' '}
+                    {avatars}
                     {assignees.length > 3 ? (
                         <Tooltip type="label" text={`and ${assignees.length - 3} more`} direction="w">
                             <TooltipTrigger className="moreAssigneesIcon">
                                 <PlusIcon />
                             </TooltipTrigger>
                         </Tooltip>
-                    ) : (
-                        ''
-                    )}
+                    ) : null}
                 </div>
                 <Details
                     {...getDetailsProps()}

@@ -6,10 +6,16 @@ const SCREENSHOT_DIR = path.join(process.cwd(), 'test-results', 'screenshots');
 
 export const capture = async (page: Page, name: string): Promise<void> => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({
+    await page.waitForFunction(() =>
+        [...document.images].every((image) => image.complete && image.naturalWidth > 0)
+    );
+    const content = page.locator('.container, .optionsPage').first();
+    await content.waitFor({ state: 'visible' });
+    await content.screenshot({
         path: path.join(SCREENSHOT_DIR, `${name}.png`),
-        fullPage: true,
         animations: 'disabled'
     });
 };

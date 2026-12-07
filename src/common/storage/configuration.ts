@@ -1,12 +1,45 @@
 import localforage from 'localforage';
-import { Account, Configuration, TabId } from '../types';
+import { Account, Configuration } from '../types';
 import { config } from '../../config/config';
 import { logger } from '../logger';
+import { mapLegacyDefaultTab, migrateLegacySettings } from './legacyMigration';
 
 const configStorage = localforage.createInstance({
     name: 'AppConfig',
     storeName: 'configuration'
 });
+
+const normalizeAccount = (account: Partial<Account>): Account => ({
+    uuid: account.uuid ? account.uuid : globalThis.crypto.randomUUID(),
+    token: account.token ?? '',
+    address: account.address ?? '',
+    gitlabCE: Boolean(account.gitlabCE),
+    draftInToReviewTab: Boolean(account.draftInToReviewTab),
+    projectDirectoryPrefix: account.projectDirectoryPrefix ?? ''
+});
+
+const parseAccounts = (value: unknown): { accounts: Account[]; changed: boolean } => {
+    if (typeof value === 'string') {
+        const parsed = JSON.parse(value) as Partial<Account>[];
+        return {
+            accounts: parsed.map((account) => normalizeAccount(account)),
+            changed: true
+        };
+    }
+    if (!Array.isArray(value)) {
+        return { accounts: [], changed: false };
+    }
+
+    let changed = false;
+    const accounts = value.map((account: Partial<Account>) => {
+        const normalized = normalizeAccount(account);
+        if (!account.uuid) {
+            changed = true;
+        }
+        return normalized;
+    });
+    return { accounts, changed };
+};
 
 // Update configuration
 export const updateConfiguration = async (objectToStore: Partial<Configuration>): Promise<void> => {
@@ -35,6 +68,7 @@ export const updateAccountConfiguration = async (
 
 // Read configuration
 export const getConfiguration = async <T extends keyof Configuration>(keys: T[]): Promise<Pick<Configuration, T>> => {
+    await migrateLegacySettings();
     const settings: Partial<Configuration> = {};
 
     try {
@@ -43,27 +77,19 @@ export const getConfiguration = async <T extends keyof Configuration>(keys: T[])
             settings[key] = value !== null ? value : (config as Configuration)[key];
         }
 
-        // Handle legacy mapping for defaultTab
-        if (typeof settings.defaultTab === 'number') {
-            const legacyMapping: { [key: number]: TabId } = {
-                0: 'to_review',
-                1: 'under_review',
-                2: 'issues',
-                3: 'todo_list'
-            };
-            settings.defaultTab = legacyMapping[settings.defaultTab] ?? 'to_review';
+        if ('defaultTab' in settings) {
+            const mapped = mapLegacyDefaultTab(settings.defaultTab);
+            if (mapped) {
+                settings.defaultTab = mapped as Configuration['defaultTab'];
+            }
         }
 
-        // Convert accounts string to array if needed
-        if (typeof settings.accounts === 'string') {
-            const accounts = JSON.parse(settings.accounts);
-            settings.accounts = accounts.map((account: any) => ({
-                token: account.token,
-                address: account.address,
-                gitlabCE: Boolean(account.gitlabCE),
-                draftInToReviewTab: Boolean(account.draftInToReviewTab),
-                projectDirectoryPrefix: account.projectDirectoryPrefix
-            }));
+        if ('accounts' in settings) {
+            const { accounts, changed } = parseAccounts(settings.accounts);
+            settings.accounts = accounts as Configuration['accounts'];
+            if (changed) {
+                await updateConfiguration({ accounts });
+            }
         }
 
         return settings as Pick<Configuration, T>;

@@ -19,7 +19,7 @@ const resolveAccount = async (accountUuid: string | undefined, todoId?: number):
 
     for (const account of accounts) {
         const data = await getAccountData(account.uuid);
-        if (!(data.todos instanceof Error) && data.todos.some((todo) => todo.id === todoId)) {
+        if (data.todos.some((todo) => todo.id === todoId)) {
             return account;
         }
     }
@@ -37,10 +37,6 @@ const markAccountTodosDone = async (account: Account, todoId?: number): Promise<
     }
 
     const currentTodos = (await getAccountData(account.uuid)).todos;
-    if (currentTodos instanceof Error) {
-        return;
-    }
-
     const newTodos = todoId ? currentTodos.filter((todo) => todo.id !== todoId) : [];
     await getOrCreateAccountStorage(account.uuid).setItem('todos', newTodos);
 };

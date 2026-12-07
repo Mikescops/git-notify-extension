@@ -78,6 +78,10 @@ body {
 }
 
 .mrIconButton {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    margin-top: 2px;
     padding: 0 !important;
     line-height: 14px !important;
     height: 18px !important;
@@ -85,11 +89,14 @@ body {
 }
 
 .mrTitle {
-    width: 100%;
-    max-width: 475px;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    width: auto;
+    max-width: 100%;
     font-weight: bold;
     margin-bottom: 5px;
-    margin-left: 5px;
+    margin-left: 0;
     display: block;
     text-decoration: none;
     text-overflow: ellipsis;
@@ -230,10 +237,11 @@ body {
 
 .avatarsList {
     display: flex;
-    max-width: 200px;
-    text-align: end;
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
     align-items: center;
-    column-gap: 4px;
+    gap: 4px;
+    max-width: none;
 }
 
 .avatarWithStatus {
@@ -261,17 +269,21 @@ body {
 }
 
 .moreAssigneesIcon {
-    display: inline-block;
-    background: rgb(221, 221, 221);
-    max-height: 40px;
-    vertical-align: middle;
-    text-align: center;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
     border-radius: 3px;
-    padding: 10px 6px;
+    color: var(--fgColor-muted);
+    background: var(--bgColor-muted);
 }
 
 .moreAssigneesIcon:hover {
-    background: rgb(204, 204, 204);
+    background: var(--bgColor-neutral-muted);
 }
 
 .emptyContainer {
@@ -316,20 +328,27 @@ body {
 .itemRow {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
 }
 
 .itemMain {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 6px;
     flex: 1;
+    min-width: 0;
     margin-right: 8px;
 }
 
 .itemMeta {
+    grid-column: 2;
+    grid-row: 2;
     display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+    min-width: 0;
 }
 
 .itemBreak {

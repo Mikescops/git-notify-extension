@@ -40,6 +40,17 @@ test.describe('popup', () => {
         await expect(page.getByText('Harden token storage')).toBeVisible();
         await captureThemes(page, 'popup-to-review', async () => {
             await expect(page.getByText('Fix the pipeline timeout')).toBeVisible();
+            await expect(
+                page.locator('.mrApproved', { hasText: 'Restore relative avatar URLs' })
+            ).toBeVisible();
+        });
+
+        await captureThemes(page, 'popup-under-review', async () => {
+            await page.getByRole('link', { name: /under review/i }).click();
+            await expect(
+                page.locator('.mrApproved', { hasText: 'Document the polling interval' })
+            ).toBeVisible();
+            await expect(page.getByText('Clip popup screenshots to content')).toBeVisible();
         });
 
         await captureThemes(page, 'popup-mr-description', async () => {

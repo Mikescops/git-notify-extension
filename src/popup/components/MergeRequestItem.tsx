@@ -105,16 +105,14 @@ export const MergeRequestItem = ({ mr }: Props) => {
                     </div>
                 </div>
                 <div className={'avatarsList'}>
-                    {avatarsUI}{' '}
+                    {avatarsUI}
                     {reviewers.length > 3 ? (
                         <Tooltip type="label" text={`and ${reviewers.length - 3} more`} direction="w">
                             <TooltipTrigger className="moreAssigneesIcon">
                                 <PlusIcon />
                             </TooltipTrigger>
                         </Tooltip>
-                    ) : (
-                        ''
-                    )}
+                    ) : null}
                 </div>
                 <div className="itemBreak"></div>
                 <Details

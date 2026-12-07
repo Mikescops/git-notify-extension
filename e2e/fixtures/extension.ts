@@ -19,7 +19,21 @@ type ExtensionFixtures = {
 };
 
 const extensionPath = path.resolve(process.env.PLAYWRIGHT_EXTENSION_PATH ?? 'dist/mv3');
-const avatarPath = path.join(__dirname, 'avatar.png');
+const avatarsDir = path.join(__dirname, 'avatars');
+const fallbackAvatar = path.join(avatarsDir, 'ada.png');
+
+const avatarForUrl = (url: string): string => {
+    try {
+        const filename = path.basename(new URL(url).pathname);
+        const local = path.join(avatarsDir, filename);
+        if (filename && fs.existsSync(local)) {
+            return local;
+        }
+    } catch {
+        // Invalid avatar URLs still get a portrait so the list is not empty.
+    }
+    return fallbackAvatar;
+};
 
 const readManifestPaths = () => {
     const manifestPath = path.join(extensionPath, 'manifest.json');
@@ -48,7 +62,10 @@ export const test = base.extend<ExtensionFixtures>({
 
         await context.route(/^https?:\/\//, async (route) => {
             if (route.request().resourceType() === 'image') {
-                await route.fulfill({ path: avatarPath, contentType: 'image/png' });
+                await route.fulfill({
+                    path: avatarForUrl(route.request().url()),
+                    contentType: 'image/png'
+                });
                 return;
             }
             await route.continue();

@@ -39,21 +39,62 @@ export const removeDuplicateObjectFromArray = <T>(array: T[], key: string): T[] 
 
 const sanitizeDescription = (html: string) => {
     return sanitizeHtml(html, {
-        allowedTags: sanitizeHtml.defaults.allowedTags.concat([
+        allowedTags: [
+            'h1',
+            'h2',
+            'h3',
+            'h4',
+            'h5',
+            'h6',
+            'blockquote',
+            'p',
+            'a',
+            'ul',
+            'ol',
+            'li',
+            'b',
+            'i',
+            'strong',
+            'em',
+            'strike',
+            'del',
+            'ins',
+            's',
+            'code',
+            'hr',
+            'br',
+            'div',
+            'span',
+            'table',
+            'thead',
+            'tbody',
+            'tfoot',
+            'caption',
+            'tr',
+            'th',
+            'td',
+            'pre',
             'img',
             'summary',
             'details',
-            'del',
-            'ins',
-            'input'
-        ]),
+            'input',
+            'sup',
+            'sub',
+            'kbd'
+        ],
         allowedAttributes: {
-            ...sanitizeHtml.defaults.allowedAttributes,
+            a: ['href', 'name', 'target', 'rel'],
+            img: ['src', 'srcset', 'alt', 'title', 'width', 'height', 'loading'],
             th: ['align'],
             td: ['align'],
             code: ['class'],
             details: ['open'],
             input: ['type', 'checked', 'disabled']
+        },
+        allowedSchemes: ['http', 'https'],
+        allowedSchemesByTag: {
+            a: ['http', 'https'],
+            img: ['http', 'https']
         },
         transformTags: {
             input: (_tagName, attribs) => ({

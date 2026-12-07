@@ -34,4 +34,15 @@ describe('renderMarkdown', () => {
         expect(html).toContain('open');
         expect(html).toContain('done');
     });
+
+    it('strips scripts, javascript links, and iframes', () => {
+        const html = renderMarkdown(
+            '<script>alert(1)</script>\n\n[xss](javascript:alert(1))\n\n<iframe src="https://evil.example"></iframe>'
+        );
+
+        expect(html).not.toContain('<script');
+        expect(html).not.toContain('javascript:');
+        expect(html).not.toContain('<iframe');
+        expect(html).toContain('xss');
+    });
 });

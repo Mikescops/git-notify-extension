@@ -1,7 +1,8 @@
 import { FailFetchSettings, GitLabNoAccount } from '../common/errors';
 import { setBadge } from '../common/utils/setBadge';
 import { getLatestDataFromGitLab } from './endpoints/getLatestDataFromGitLab';
-import { getOrCreateAccountStorage, getConfiguration } from '../common/storage/index.js';
+import { getOrCreateAccountStorage, getConfiguration, serializeError, StoredError } from '../common/storage/index.js';
+import { ErrorKeys } from '../common/types';
 import { logger } from '../common/logger';
 
 interface RoutineParams {
@@ -45,15 +46,36 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
     await Promise.all(
         result.map(async ({ accountUuid, data }) => {
             const accountStorage = getOrCreateAccountStorage(accountUuid);
+            const storedErrors: Partial<Record<ErrorKeys, StoredError>> = {};
+            const assignError = (key: ErrorKeys, value: unknown) => {
+                const serialized = serializeError(value);
+                if (serialized) {
+                    storedErrors[key] = serialized;
+                }
+            };
+            assignError('general', data.error);
+            assignError('mrReceived', data.mrReceivedDetails);
+            assignError('mrGiven', data.mrGivenDetailsNoDraft);
+            assignError('myDrafts', data.myDrafts);
+            assignError('issues', data.issues);
+            assignError('todos', data.todos);
+
             await accountStorage.setItem('mrReviewed', data.mrReviewed);
             await accountStorage.setItem('mrToReview', data.mrToReview);
-            await accountStorage.setItem('mrReceived', data.mrReceivedDetails);
-            await accountStorage.setItem('mrGiven', data.mrGivenDetailsNoDraft);
-            await accountStorage.setItem('myDrafts', data.myDrafts);
-            await accountStorage.setItem('issues', data.issues);
-            await accountStorage.setItem('todos', data.todos);
+            await accountStorage.setItem(
+                'mrReceived',
+                data.mrReceivedDetails instanceof Error ? [] : data.mrReceivedDetails
+            );
+            await accountStorage.setItem(
+                'mrGiven',
+                data.mrGivenDetailsNoDraft instanceof Error ? [] : data.mrGivenDetailsNoDraft
+            );
+            await accountStorage.setItem('myDrafts', data.myDrafts instanceof Error ? [] : data.myDrafts);
+            await accountStorage.setItem('issues', data.issues instanceof Error ? [] : data.issues);
+            await accountStorage.setItem('todos', data.todos instanceof Error ? [] : data.todos);
             await accountStorage.setItem('lastUpdateDateUnix', lastUpdateDateUnix);
-            await accountStorage.setItem('error', data.error);
+            await accountStorage.setItem('errors', storedErrors);
+            await accountStorage.removeItem('error');
         })
     );
 

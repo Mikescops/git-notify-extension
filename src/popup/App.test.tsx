@@ -67,6 +67,23 @@ describe('Popup App', () => {
         expect(await screen.findByText('Ada Lovelace assigned you')).toBeInTheDocument();
     });
 
+    it('shows a fetch error banner instead of an empty inbox', async () => {
+        await seedConfiguration({
+            accounts: [testAccount],
+            defaultTab: 'to_review'
+        });
+        await seedAccountData(ACCOUNT_UUID, {
+            mrReceived: { message: '401' } as never,
+            mrToReview: 0
+        });
+        await seedGlobalError(null);
+
+        render(<App />);
+
+        expect(await screen.findByText('401')).toBeInTheDocument();
+        expect(screen.queryByText(/You're all caught up/)).not.toBeInTheDocument();
+    });
+
     it('asks the backend to refresh GitLab data', async () => {
         await seedSuccessfulPopup();
         const user = userEvent.setup();
