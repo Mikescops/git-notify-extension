@@ -37,18 +37,47 @@ export const removeDuplicateObjectFromArray = <T>(array: T[], key: string): T[] 
     );
 };
 
+const sanitizeDescription = (html: string) => {
+    return sanitizeHtml(html, {
+        allowedTags: sanitizeHtml.defaults.allowedTags.concat([
+            'img',
+            'summary',
+            'details',
+            'del',
+            'ins',
+            'input'
+        ]),
+        allowedAttributes: {
+            ...sanitizeHtml.defaults.allowedAttributes,
+            th: ['align'],
+            td: ['align'],
+            code: ['class'],
+            details: ['open'],
+            input: ['type', 'checked', 'disabled']
+        },
+        transformTags: {
+            input: (_tagName, attribs) => ({
+                tagName: 'input',
+                attribs: {
+                    type: 'checkbox',
+                    disabled: '',
+                    ...(attribs.checked !== undefined && attribs.checked !== 'false' ? { checked: '' } : {})
+                }
+            })
+        }
+    });
+};
+
 export const cleanupDescription = (description: string) => {
     if (!description || typeof description !== 'string' || description === '') {
         return '';
     }
-    return sanitizeHtml(description, {
-        allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'summary', 'details'])
-    });
+    return sanitizeDescription(description);
 };
 
 export const renderMarkdown = (description: string) => {
     if (!description || typeof description !== 'string') {
         return '';
     }
-    return cleanupDescription(String(marked.parse(description, { async: false })));
+    return sanitizeDescription(String(marked.parse(description, { async: false, gfm: true })));
 };

@@ -1,6 +1,6 @@
-import { IssueSchema, TodoSchema } from '@gitbeaker/rest';
+import { IssueSchema } from '@gitbeaker/rest';
 import { getAccountData, getConfiguration } from '../../common/storage';
-import { ErrorKeys, MergeRequestsDetails } from '../../common/types';
+import { ErrorKeys, MergeRequestsDetails, TodoWithAccount } from '../../common/types';
 
 export interface MergeRequestSendMessageReply {
     mrReceived: MergeRequestsDetails[];
@@ -9,7 +9,7 @@ export interface MergeRequestSendMessageReply {
     mrReviewed: number;
     myDrafts: MergeRequestsDetails[];
     issues: IssueSchema[];
-    todos: TodoSchema[];
+    todos: TodoWithAccount[];
     lastUpdateDateUnix: number;
     errors: {
         uuid: string;
@@ -49,7 +49,11 @@ export const getMergeRequestList = async (): Promise<MergeRequestSendMessageRepl
                 mergedData.mrReviewed += data.mrReviewed;
                 mergedData.myDrafts.push(...(!(data.myDrafts instanceof Error) ? data.myDrafts : []));
                 mergedData.issues.push(...(!(data.issues instanceof Error) ? data.issues : []));
-                mergedData.todos.push(...(!(data.todos instanceof Error) ? data.todos : []));
+                mergedData.todos.push(
+                    ...(!(data.todos instanceof Error)
+                        ? data.todos.map((todo) => ({ ...todo, accountUuid: account.uuid }))
+                        : [])
+                );
                 mergedData.lastUpdateDateUnix = Math.max(mergedData.lastUpdateDateUnix, data.lastUpdateDateUnix);
                 mergedData.errors = [...mergedData.errors, ...[{ uuid: account.uuid, errors: data.errors }]];
             }

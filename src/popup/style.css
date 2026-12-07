@@ -1,5 +1,5 @@
 body {
-    font-family: Arial;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
     margin: 0;
     background: var(--bgColor-default);
     color: var(--fgColor-default);
@@ -20,12 +20,14 @@ body {
     background: transparent;
     display: flex;
     justify-content: space-between;
-    padding: 8px;
+    align-items: center;
+    padding: 8px 12px;
 }
 
 .subNavText {
-    font-weight: bold;
-    margin: 8px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--fgColor-default);
 }
 
 .mrList {
@@ -38,9 +40,36 @@ body {
     max-height: 434px;
 }
 
-.mrItem {
-    margin: 0 !important;
+.mrItem,
+.mrItem * {
     cursor: default !important;
+}
+
+.mrItem a,
+.mrItem a *,
+.mrItem .mrIconButton,
+.mrItem .mrIconButton *,
+.mrItem .pipelineBadge,
+.mrItem .pipelineBadge *,
+.mrItem .mrBranchNameParent,
+.mrItem .mrBranchNameParent *,
+.mrItem .todoDone,
+.mrItem .todoDone * {
+    cursor: pointer !important;
+}
+
+.mrItem .markdownContent,
+.mrItem .markdownContent * {
+    cursor: text !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+}
+
+.mrItem .markdownContent a,
+.mrItem .markdownContent a *,
+.mrItem .markdownContent summary,
+.mrItem .markdownContent summary * {
+    cursor: pointer !important;
 }
 
 .mrItem:hover {
@@ -90,15 +119,16 @@ body {
 
 .mrLabel {
     margin-right: 4px;
-    overflow: auto;
+    overflow: visible;
     border: var(--borderColor-muted);
     align-self: normal;
     display: inline-flex;
+    align-items: center;
 }
 
 .labelMuted {
     color: var(--fgColor-muted);
-    background: var(--bgColor-default);
+    background: var(--bgColor-muted);
 }
 
 .threadsOpen {
@@ -111,8 +141,6 @@ body {
 }
 
 .pipelineBadge {
-    color: var(--fgColor-onEmphasis);
-    padding: 0 3px;
     cursor: pointer;
 }
 
@@ -124,20 +152,93 @@ body {
     opacity: 0.5;
 }
 
-.todoBody {
-    max-width: 350px;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    display: inline-block;
+.todoItem {
+    padding: 8px !important;
+}
+
+.todoItem + .todoItem {
+    border-top: 1px solid var(--borderColor-muted);
+}
+
+.todoItem:hover {
+    background: var(--bgColor-neutral-muted) !important;
+    box-shadow: none !important;
+}
+
+.todoRow {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+}
+
+.todoAvatar {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.todoContent {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.todoHeadline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.todoAction {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-weight: 600;
     line-height: 20px;
-    margin-right: 5px;
+    color: var(--fgColor-default);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.todoRef {
+    flex-shrink: 0;
+}
+
+.todoBody {
+    margin: 0;
+    color: var(--fgColor-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 18px;
+    font-size: 12px;
+}
+
+.todoSeparator,
+.todoTime {
+    color: var(--fgColor-muted);
+}
+
+.todoDone {
+    flex-shrink: 0;
+    margin-top: -1px;
 }
 
 .avatarsList {
+    display: flex;
     max-width: 200px;
     text-align: end;
     align-items: center;
     column-gap: 4px;
+}
+
+.avatarWithStatus {
+    position: relative;
+    display: inline-flex;
 }
 
 .inline-avatar {
@@ -173,15 +274,43 @@ body {
     background: rgb(204, 204, 204);
 }
 
+.emptyContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    padding: 24px 16px;
+}
+
 .emptyInbox {
     display: block;
     width: 200px;
-    margin: 25px auto;
+    height: auto;
+    margin: 0 auto;
+}
+
+.emptyCopy {
+    margin: 12px 0 0;
+    color: var(--fgColor-muted);
+    font-size: 14px;
 }
 
 .progressBar {
     flex: 1;
-    margin: 18px 10px 5px 5px;
+    min-width: 0;
+    margin: 0 10px 0 5px;
+    display: flex;
+    align-items: center;
+}
+
+.progressBar .tooltipTrigger {
+    display: flex;
+    width: 100%;
+}
+
+.reviewProgress {
+    width: 100%;
 }
 
 .itemRow {
@@ -198,6 +327,9 @@ body {
 
 .itemMeta {
     display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
 .itemBreak {
@@ -213,24 +345,20 @@ body {
     display: none;
 }
 
-.todoAlign {
-    display: flex;
-    align-items: center;
-}
-
-.todoAvatar {
-    margin-right: 8px;
-}
-
 .footer {
     display: flex;
     flex-wrap: nowrap;
+    align-items: center;
+    background: var(--bgColor-default);
+    border-top: 1px solid var(--borderColor-muted);
+    padding-top: 8px;
+    margin-top: 4px;
 }
 
 .footerActions {
     display: flex;
     flex-wrap: nowrap;
-    margin-top: 6px;
+    align-items: center;
 }
 
 .footerButton {
@@ -250,16 +378,16 @@ body {
     margin: 8px;
 }
 
-.errorAccount {
-    font-weight: bold;
+.errorFlashCompact {
+    flex: 1 1 100%;
+    width: 100%;
+    margin: 8px 0 0;
+    box-sizing: border-box;
 }
 
 .onboardingContent {
-    margin: 40px 80px;
-    padding: 0 20px;
-    border: solid 1px var(--borderColor-muted);
-    border-top: none;
-    border-bottom: none;
+    margin: 16px 24px 8px;
+    padding: 0;
 }
 
 .onboardingHeading {
@@ -278,6 +406,13 @@ body {
 .pickRow {
     display: flex;
     flex-wrap: nowrap;
+    width: 100%;
+    align-items: center;
+}
+
+.pickRow > :first-child {
+    flex: 1;
+    min-width: 0;
 }
 
 .pickRepick {
@@ -329,7 +464,7 @@ body {
     margin: 0;
     color: inherit;
     font: inherit;
-    cursor: pointer;
+    cursor: default;
     display: inline-flex;
     align-items: center;
 }

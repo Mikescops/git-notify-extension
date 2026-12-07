@@ -1,10 +1,21 @@
 import * as browser from 'webextension-polyfill';
 import { useState, useEffect } from 'react';
-import { Button, TextInput, Tooltip, FormControl, Select, ThemeProvider, BaseStyles } from '@primer/react';
+import {
+    Button,
+    TextInput,
+    Tooltip,
+    FormControl,
+    Select,
+    ThemeProvider,
+    BaseStyles,
+    Checkbox,
+    CheckboxGroup
+} from '@primer/react';
 import { InfoIcon, ClockIcon } from '@primer/octicons-react';
 import './style.css';
 import { Configuration, TabId } from '../common/types';
 import { AccountConfiguration } from './components/Account';
+import { TooltipTrigger } from '../common/components/TooltipTrigger';
 import { getConfiguration, updateConfiguration, defaultEmptyAccount, clearAccountStorage } from '../common/storage';
 
 const getSettings = getConfiguration(['accounts', 'refreshRate', 'defaultTab', 'alertBadgeCounters', 'mode']);
@@ -44,6 +55,8 @@ export const App = () => {
         updateConfigurationInMemory({ accounts });
     };
 
+    const selectedCounters = new Set((configuration?.alertBadgeCounters ?? []).map(Number));
+
     return (
         <ThemeProvider colorMode="auto">
             <BaseStyles>
@@ -53,14 +66,10 @@ export const App = () => {
                         <FormControl>
                             <FormControl.Label>
                                 Refresh rate in seconds{' '}
-                                <Tooltip text="It is not recommended to go below 30 seconds.">
-                                    <Button
-                                        variant="invisible"
-                                        className="tooltipTrigger"
-                                        aria-label="More information"
-                                    >
+                                <Tooltip type="label" text="It is not recommended to go below 30 seconds.">
+                                    <TooltipTrigger>
                                         <InfoIcon size={15} className="infoIcon" />
-                                    </Button>
+                                    </TooltipTrigger>
                                 </Tooltip>
                             </FormControl.Label>
                             <TextInput
@@ -93,43 +102,59 @@ export const App = () => {
                                 <Select.Option value="todo_list">To-Do List</Select.Option>
                             </Select>
                         </FormControl>
-                        <FormControl>
-                            <FormControl.Label>
+                        <CheckboxGroup
+                            disabled={!configuration}
+                            onChange={(selected) => {
+                                if (!configuration) {
+                                    return;
+                                }
+                                updateConfigurationInMemory({
+                                    alertBadgeCounters: selected
+                                        .map((value) => parseInt(value, 10))
+                                        .filter((value) => !Number.isNaN(value))
+                                });
+                            }}
+                        >
+                            <CheckboxGroup.Label>
                                 Alert badge counters{' '}
-                                <Tooltip text="You can select multiple counters but display might be too small.">
-                                    <Button
-                                        variant="invisible"
-                                        className="tooltipTrigger"
-                                        aria-label="More information"
-                                    >
+                                <Tooltip
+                                    type="label"
+                                    text="You can select multiple counters but display might be too small."
+                                >
+                                    <TooltipTrigger>
                                         <InfoIcon size={15} className="infoIcon" />
-                                    </Button>
+                                    </TooltipTrigger>
                                 </Tooltip>
-                            </FormControl.Label>
-                            <select
-                                name="alert-badge-counters"
-                                multiple
-                                onChange={(event) => {
-                                    const options = [...event.target.selectedOptions].map((option) =>
-                                        parseInt(option.value)
-                                    );
-                                    updateConfigurationInMemory({ alertBadgeCounters: options });
-                                }}
-                            >
-                                <option selected={configuration?.alertBadgeCounters.includes(0)} value="0">
-                                    To Review
-                                </option>
-                                <option selected={configuration?.alertBadgeCounters.includes(1)} value="1">
-                                    Reviewed by others
-                                </option>
-                                <option selected={configuration?.alertBadgeCounters.includes(2)} value="2">
-                                    Issues
-                                </option>
-                                <option selected={configuration?.alertBadgeCounters.includes(3)} value="3">
-                                    To-Do List
-                                </option>
-                            </select>
-                        </FormControl>
+                            </CheckboxGroup.Label>
+                            <FormControl>
+                                <Checkbox
+                                    value="0"
+                                    checked={selectedCounters.has(0)}
+                                />
+                                <FormControl.Label>To Review</FormControl.Label>
+                            </FormControl>
+                            <FormControl>
+                                <Checkbox
+                                    value="1"
+                                    checked={selectedCounters.has(1)}
+                                />
+                                <FormControl.Label>Reviewed by others</FormControl.Label>
+                            </FormControl>
+                            <FormControl>
+                                <Checkbox
+                                    value="2"
+                                    checked={selectedCounters.has(2)}
+                                />
+                                <FormControl.Label>Issues</FormControl.Label>
+                            </FormControl>
+                            <FormControl>
+                                <Checkbox
+                                    value="3"
+                                    checked={selectedCounters.has(3)}
+                                />
+                                <FormControl.Label>To-Do List</FormControl.Label>
+                            </FormControl>
+                        </CheckboxGroup>
                     </div>
                     <h2>Accounts</h2>
                     {configuration?.accounts.map((account, index) => (

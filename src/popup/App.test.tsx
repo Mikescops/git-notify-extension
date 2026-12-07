@@ -64,7 +64,7 @@ describe('Popup App', () => {
         expect(await screen.findByText('Broken login form')).toBeInTheDocument();
 
         await user.click(screen.getByRole('link', { name: /to-do list/i }));
-        expect(await screen.findByText(/Ada Lovelace assigned you to !7/)).toBeInTheDocument();
+        expect(await screen.findByText('Ada Lovelace assigned you')).toBeInTheDocument();
     });
 
     it('asks the backend to refresh GitLab data', async () => {

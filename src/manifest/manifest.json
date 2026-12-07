@@ -17,7 +17,12 @@
         "page": "../options/options.html"
     },
     "action": {
-        "default_popup": "../popup/popup.html"
+        "default_popup": "../popup/popup.html",
+        "default_icon": {
+            "48": "../../assets/icons/icon-48.png",
+            "96": "../../assets/icons/icon-96.png",
+            "128": "../../assets/icons/icon-128.png"
+        }
     },
     "web_accessible_resources": [
         {

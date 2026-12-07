@@ -78,5 +78,7 @@ export const testTodo = {
     created_at: new Date().toISOString(),
     target_url: 'https://gitlab.example.com/group/project/-/merge_requests/7',
     author: testUser,
-    target: { iid: 7 }
+    target_type: 'MergeRequest',
+    target: { iid: 7 },
+    accountUuid: ACCOUNT_UUID
 } as unknown as TodoSchema;

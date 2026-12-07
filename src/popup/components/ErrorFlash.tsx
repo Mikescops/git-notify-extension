@@ -1,23 +1,26 @@
 import type { JSX } from 'react';
-import { Details, Flash, FlashProps, Text } from '@primer/react';
+import { Banner } from '@primer/react';
 
-interface Props extends FlashProps {
+interface Props {
     error: Error;
     accountUuid?: string;
+    compact?: boolean;
+    className?: string;
+    onDismiss?: () => void;
 }
 
 export const ErrorFlash = (props: Props): JSX.Element => {
-    const { error, ...other } = props;
+    const { error, accountUuid, compact, className, onDismiss } = props;
+    const classes = ['errorFlash', compact ? 'errorFlashCompact' : '', className].filter(Boolean).join(' ');
 
     return (
-        <Flash className="errorFlash" variant="danger" {...other}>
-            {props.accountUuid && (
-                <>
-                    <Text className="errorAccount">Account: {props.accountUuid}</Text> <br />
-                </>
-            )}
-            <Text>{error.message}</Text>
-            <Details style={{ whiteSpace: 'normal' }}>{error.stack}</Details>
-        </Flash>
+        <Banner
+            className={classes}
+            variant="critical"
+            layout={compact ? 'compact' : 'default'}
+            title={error.message}
+            description={accountUuid ? `Account ${accountUuid}` : undefined}
+            onDismiss={onDismiss}
+        />
     );
 };

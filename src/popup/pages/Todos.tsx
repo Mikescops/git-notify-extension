@@ -4,21 +4,32 @@ import { CheckIcon } from '@primer/octicons-react';
 import * as browser from 'webextension-polyfill';
 import { TodoItem } from '../components/TodoItem';
 import { EmptyItems } from '../components/EmptyItems';
-import { TodoSchema } from '@gitbeaker/rest';
+import { ErrorFlash } from '../components/ErrorFlash';
+import { TodoWithAccount } from '../../common/types';
 
 interface Props {
-    todos: TodoSchema[];
+    todos: TodoWithAccount[];
 }
 
 export const Todos = (props: Props): JSX.Element => {
     const todosLength = props.todos.length;
 
     const [todosVisibility, setTodosVisibility] = useState(true);
+    const [error, setError] = useState<Error>();
+    const [pending, setPending] = useState(false);
+
     const setAllTodosAsDone = useCallback(() => {
+        setPending(true);
         browser.runtime
             .sendMessage({ type: 'setTodoAsDone', todoId: null })
-            .then(() => setTodosVisibility(false))
-            .catch((error) => console.error(error));
+            .then(() => {
+                setError(undefined);
+                setTodosVisibility(false);
+            })
+            .catch((caught) => {
+                setError(caught instanceof Error ? caught : new Error('Could not mark to-dos as done.'));
+            })
+            .finally(() => setPending(false));
     }, []);
 
     if (!props.todos || todosLength === 0 || !todosVisibility) {
@@ -30,13 +41,14 @@ export const Todos = (props: Props): JSX.Element => {
             {todosLength > 1 && todosVisibility ? (
                 <div className={'subNav'}>
                     <p className={'subNavText'}>{todosLength} tasks to complete</p>
-                    <Button onClick={setAllTodosAsDone} variant="default">
+                    <Button onClick={setAllTodosAsDone} variant="default" disabled={pending}>
                         <CheckIcon /> Mark all as done
                     </Button>
                 </div>
             ) : null}
+            {error ? <ErrorFlash error={error} compact onDismiss={() => setError(undefined)} /> : null}
             <ActionList className={'mrList'} role="list">
-                {props.todos.map((todo: TodoSchema) => (
+                {props.todos.map((todo: TodoWithAccount) => (
                     <TodoItem todo={todo} key={todo.id} />
                 ))}
             </ActionList>

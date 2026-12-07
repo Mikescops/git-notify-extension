@@ -3,4 +3,9 @@ declare module '*.svg' {
     export default content;
 }
 
+declare module 'bundle-text:*' {
+    const text: string;
+    export default text;
+}
+
 declare module '*.css';

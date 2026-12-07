@@ -1,5 +1,6 @@
-import { Avatar, Button, Tooltip } from '@primer/react';
+import { Avatar, Tooltip } from '@primer/react';
 import { CheckIcon } from '@primer/octicons-react';
+import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 
 export interface UserWithApproval {
     id: number;
@@ -24,13 +25,13 @@ export const AvatarWithTooltip = (props: Props) => {
     );
 
     return (
-        <Tooltip text={assignee.name} direction={props.direction ?? 'w'}>
-            <Button variant="invisible" className="tooltipTrigger" aria-label={assignee.name}>
-                <span>
+        <Tooltip type="label" text={assignee.name} direction={props.direction ?? 'w'}>
+            <TooltipTrigger>
+                <span className="avatarWithStatus">
                     {assignee.approved ? approvedMark : null}
                     <Avatar src={assignee.avatar_url} alt={assignee.name} square size={props.size ?? 40} />
                 </span>
-            </Button>
+            </TooltipTrigger>
         </Tooltip>
     );
 };

@@ -17,7 +17,7 @@ export const setGlobalError = async (error: Error | null): Promise<void> => {
         };
 
         const badgeColor =
-            error instanceof GitLabAddressNotSet || error instanceof GitLabTokenNotSet ? 'orange' : 'red';
+            error instanceof GitLabAddressNotSet || error instanceof GitLabTokenNotSet ? '#fd7e14' : '#dc3545';
         await setBadge('!', badgeColor);
 
         try {
@@ -26,7 +26,6 @@ export const setGlobalError = async (error: Error | null): Promise<void> => {
             console.error('Failed to store global error:', storageError);
         }
     } else {
-        await setBadge('', 'black'); // Clear badge
         try {
             await globalErrorStorage.removeItem('globalError');
         } catch (storageError) {

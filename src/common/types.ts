@@ -3,7 +3,8 @@ import {
     ExpandedMergeRequestSchema,
     MergeRequestLevelMergeRequestApprovalSchema,
     ApprovedByEntitySchema,
-    MemberSchema
+    MemberSchema,
+    TodoSchema
 } from '@gitbeaker/rest';
 
 export type GitlabAPI = InstanceType<typeof Gitlab>;
@@ -47,4 +48,8 @@ export interface Account {
     address: string;
     draftInToReviewTab: boolean;
     projectDirectoryPrefix: string;
+}
+
+export interface TodoWithAccount extends TodoSchema {
+    accountUuid: string;
 }

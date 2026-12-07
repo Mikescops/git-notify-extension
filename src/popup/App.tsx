@@ -11,6 +11,7 @@ import { GlobalError } from '../common/errors';
 import { getConfiguration } from '../common/storage';
 
 import './style.css';
+import './components/style.css';
 
 export const App = () => {
     const [appStatus, setAppStatus] = useState<AppStatus>('idle');

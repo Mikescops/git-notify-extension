@@ -55,9 +55,13 @@ export const PickReviewer = () => {
         <>
             <FormControl className="pickForm">
                 <FormControl.Label>Select a group</FormControl.Label>
+                <FormControl.Caption>
+                    Choose a GitLab group to pick a reviewer from its members.
+                </FormControl.Caption>
                 <Autocomplete>
                     <div className="pickRow">
                         <Autocomplete.Input
+                            block
                             value={value}
                             onChange={handleInputChange}
                             leadingVisual={PeopleIcon}

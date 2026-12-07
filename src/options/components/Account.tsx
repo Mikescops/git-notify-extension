@@ -9,6 +9,7 @@ import {
     TrashIcon
 } from '@primer/octicons-react';
 import { Button, Checkbox, Flash, FormControl, Link, Text, TextInput, Tooltip } from '@primer/react';
+import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { Account } from '../../common/types';
 import { updateAccountConfiguration } from '../../common/storage';
 
@@ -36,9 +37,7 @@ export const AccountConfiguration = (props: Props) => {
 
     return (
         <div className="accountCard">
-            <Text>
-                <strong>Uuid:</strong> {account.uuid}
-            </Text>
+            <Text className="accountUuid">Uuid: {account.uuid}</Text>
             <FormControl>
                 <FormControl.Label>Using GitLab Community Edition</FormControl.Label>
                 <Checkbox
@@ -55,14 +54,15 @@ export const AccountConfiguration = (props: Props) => {
                     Personal GitLab Token{' '}
                     <Link href="https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html" target="_blank">
                         <Tooltip
+                            type="label"
                             text={
                                 'Click to open GitLab documentation. The extension requires \'api\' right ' +
                                 '(or just \'read_api\' but all write operations will fail).'
                             }
                         >
-                            <Button variant="invisible" className="tooltipTrigger" aria-label="More information">
+                            <TooltipTrigger>
                                 <InfoIcon size={15} className="infoIcon" />
-                            </Button>
+                            </TooltipTrigger>
                         </Tooltip>
                     </Link>
                 </FormControl.Label>
@@ -81,10 +81,10 @@ export const AccountConfiguration = (props: Props) => {
             <FormControl>
                 <FormControl.Label>
                     GitLab Host Address{' '}
-                    <Tooltip text="Example: https://gitlab.com">
-                        <Button variant="invisible" className="tooltipTrigger" aria-label="More information">
+                    <Tooltip type="label" text="Example: https://gitlab.com">
+                        <TooltipTrigger>
                             <InfoIcon size={15} className="infoIcon" />
-                        </Button>
+                        </TooltipTrigger>
                     </Tooltip>
                 </FormControl.Label>
                 <TextInput
@@ -115,15 +115,16 @@ export const AccountConfiguration = (props: Props) => {
                 <FormControl.Label>
                     Projects directory prefix{' '}
                     <Tooltip
+                        type="label"
                         text={
                             'Sometimes your project are in a sub-directory like \'teams/code/projects/\' ' +
                             'which makes the project name difficult to read. Set a prefix here that will ' +
                             'be substitute each time.'
                         }
                     >
-                        <Button variant="invisible" className="tooltipTrigger" aria-label="More information">
+                        <TooltipTrigger>
                             <InfoIcon size={15} className="infoIcon" />
-                        </Button>
+                        </TooltipTrigger>
                     </Tooltip>
                 </FormControl.Label>
                 <TextInput

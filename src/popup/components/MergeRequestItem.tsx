@@ -1,5 +1,6 @@
 import { Avatar, ActionList, Link, Label, Tooltip, Details, useDetails, IconButton, Button } from '@primer/react';
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, PlusIcon } from '@primer/octicons-react';
+import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { AvatarWithTooltip, UserWithApproval } from './AvatarWithTooltip';
 import { calculateTimeElapsed, cleanupDescription, removeDuplicateObjectFromArray, renderMarkdown } from '../helpers';
 import { createNewTab } from '../utils/createNewTab';
@@ -74,15 +75,10 @@ export const MergeRequestItem = ({ mr }: Props) => {
                         {mr.title}
                     </Link>
                     <div className="itemMeta">
-                        <Tooltip text={author.name || 'Author'} direction="e" className={'inline-avatar'}>
-                            <Button
-                                variant="invisible"
-                                size="small"
-                                className="tooltipTrigger"
-                                aria-label={author.name || 'Author'}
-                            >
+                        <Tooltip type="label" text={author.name || 'Author'} direction="e">
+                            <TooltipTrigger className="inline-avatar">
                                 <Avatar src={author.avatar_url} size={20} className={'avatar-small'} />
-                            </Button>
+                            </TooltipTrigger>
                         </Tooltip>
                         <ProjectName
                             textToCopy={mr.source_branch}
@@ -111,22 +107,22 @@ export const MergeRequestItem = ({ mr }: Props) => {
                 <div className={'avatarsList'}>
                     {avatarsUI}{' '}
                     {reviewers.length > 3 ? (
-                        <Tooltip text={`and ${reviewers.length - 3} more`} direction="w">
-                            <Button
-                                variant="invisible"
-                                size="small"
-                                className="tooltipTrigger moreAssigneesIcon"
-                                aria-label={`and ${reviewers.length - 3} more`}
-                            >
+                        <Tooltip type="label" text={`and ${reviewers.length - 3} more`} direction="w">
+                            <TooltipTrigger className="moreAssigneesIcon">
                                 <PlusIcon />
-                            </Button>
+                            </TooltipTrigger>
                         </Tooltip>
                     ) : (
                         ''
                     )}
                 </div>
                 <div className="itemBreak"></div>
-                <Details {...getDetailsProps()} className="itemDetails">
+                <Details
+                    {...getDetailsProps()}
+                    className="itemDetails"
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
+                >
                     <Button as="summary" className="hiddenSummary" hidden={true}>
                         hidden
                     </Button>

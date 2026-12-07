@@ -2,6 +2,7 @@ import * as browser from 'webextension-polyfill';
 import { useCallback } from 'react';
 import { Tooltip, ProgressBar, Button, LinkButton } from '@primer/react';
 import { SyncIcon, VersionsIcon, PeopleIcon, GearIcon } from '@primer/octicons-react';
+import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { getHumanReadableDate } from '../helpers';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
 import { TabId } from '../../common/types';
@@ -40,17 +41,21 @@ export const Footer = (props: Props) => {
 
     return (
         <div className="footer">
-            <Tooltip
-                className={'progressBar'}
-                text={
-                    getMrRatio() >= 0 ? `${getMrRatio()}% reviewed, keep the good work!` : 'Nothing to measure here...'
-                }
-                direction="n"
-            >
-                <Button variant="invisible" className="tooltipTrigger" aria-label="Review progress">
-                    <ProgressBar progress={getMrRatio()} />
-                </Button>
-            </Tooltip>
+            <div className="progressBar">
+                <Tooltip
+                    type="label"
+                    text={
+                        getMrRatio() >= 0
+                            ? `${getMrRatio()}% reviewed, keep the good work!`
+                            : 'Nothing to measure here...'
+                    }
+                    direction="n"
+                >
+                    <TooltipTrigger>
+                        <ProgressBar progress={Math.max(getMrRatio(), 0)} className="reviewProgress" />
+                    </TooltipTrigger>
+                </Tooltip>
+            </div>
 
             <div className="footerActions">
                 <Tooltip text={'Last update: ' + getHumanReadableDate(mrData.lastUpdateDateUnix)} direction="n">
@@ -69,7 +74,7 @@ export const Footer = (props: Props) => {
                     </Button>
                 </Tooltip>
 
-                <Tooltip text={'Open your projects'} direction="n">
+                <Tooltip type="label" text={'Open your projects'} direction="n">
                     <LinkButton
                         href={gitlabAddress + '/dashboard/projects'}
                         onClick={(event: React.MouseEvent<HTMLElement>) =>
@@ -83,7 +88,7 @@ export const Footer = (props: Props) => {
                     </LinkButton>
                 </Tooltip>
 
-                <Tooltip text={'Open your groups'} direction="n">
+                <Tooltip type="label" text={'Open your groups'} direction="n">
                     <LinkButton
                         href={gitlabAddress + '/dashboard/groups'}
                         onClick={(event: React.MouseEvent<HTMLElement>) =>

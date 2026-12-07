@@ -1,5 +1,6 @@
 import { Avatar, ActionList, Link, Label, Tooltip, Button, Details, IconButton, useDetails } from '@primer/react';
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, PlusIcon } from '@primer/octicons-react';
+import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { AvatarWithTooltip } from './AvatarWithTooltip';
 import { calculateTimeElapsed, cleanupDescription, renderMarkdown } from '../helpers';
 import { createNewTab } from '../utils/createNewTab';
@@ -58,15 +59,10 @@ export const IssueItem = ({ issue }: Props) => {
                         {issue.title}
                     </Link>
                     <div className="itemMeta">
-                        <Tooltip text={author.name} direction="e" className={'inline-avatar'}>
-                            <Button
-                                variant="invisible"
-                                size="small"
-                                className="tooltipTrigger"
-                                aria-label={author.name}
-                            >
+                        <Tooltip type="label" text={author.name} direction="e">
+                            <TooltipTrigger className="inline-avatar">
                                 <Avatar src={author.avatar_url} size={20} className={'avatar-small'} />
-                            </Button>
+                            </TooltipTrigger>
                         </Tooltip>
                         <ProjectName
                             textToCopy={issue.references.full}
@@ -84,21 +80,21 @@ export const IssueItem = ({ issue }: Props) => {
                 <div className={'avatarsList'}>
                     {avatars}{' '}
                     {assignees.length > 3 ? (
-                        <Tooltip text={`and ${assignees.length - 3} more`} direction="w">
-                            <Button
-                                variant="invisible"
-                                size="small"
-                                className="tooltipTrigger moreAssigneesIcon"
-                                aria-label={`and ${assignees.length - 3} more`}
-                            >
+                        <Tooltip type="label" text={`and ${assignees.length - 3} more`} direction="w">
+                            <TooltipTrigger className="moreAssigneesIcon">
                                 <PlusIcon />
-                            </Button>
+                            </TooltipTrigger>
                         </Tooltip>
                     ) : (
                         ''
                     )}
                 </div>
-                <Details {...getDetailsProps()} className="itemDetails">
+                <Details
+                    {...getDetailsProps()}
+                    className="itemDetails"
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
+                >
                     <Button as="summary" className="hiddenSummary" hidden={true}>
                         hidden
                     </Button>

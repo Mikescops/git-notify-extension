@@ -1,31 +1,67 @@
 import { initGitlabApi } from '../utils/initGitlabApi';
 import { getAccountData, getConfiguration, getOrCreateAccountStorage } from '../../common/storage';
+import { Account } from '../../common/types';
 
-export const setTodoAsDone = async (accountUuid: string, id: number | undefined): Promise<void> => {
-    if (!id) {
-        return;
-    }
-
+const resolveAccount = async (accountUuid: string | undefined, todoId?: number): Promise<Account | undefined> => {
     const settings = await getConfiguration(['accounts']);
-    const account = settings.accounts.find((account) => account.uuid === accountUuid);
+    const accounts = settings.accounts ?? [];
 
-    if (!account) {
-        throw new Error('Account not found');
+    if (accountUuid) {
+        const account = accounts.find((item) => item.uuid === accountUuid);
+        if (account) {
+            return account;
+        }
     }
 
+    if (!todoId) {
+        return undefined;
+    }
+
+    for (const account of accounts) {
+        const data = await getAccountData(account.uuid);
+        if (!(data.todos instanceof Error) && data.todos.some((todo) => todo.id === todoId)) {
+            return account;
+        }
+    }
+
+    return undefined;
+};
+
+const markAccountTodosDone = async (account: Account, todoId?: number): Promise<void> => {
     const gitlabApi = initGitlabApi({ account });
 
-    await gitlabApi.TodoLists.done({ todoId: id });
+    if (todoId) {
+        await gitlabApi.TodoLists.done({ todoId });
+    } else {
+        await gitlabApi.TodoLists.done();
+    }
 
     const currentTodos = (await getAccountData(account.uuid)).todos;
-
     if (currentTodos instanceof Error) {
         return;
     }
 
-    const newTodos = id ? currentTodos.filter((todo) => todo.id !== id) : [];
+    const newTodos = todoId ? currentTodos.filter((todo) => todo.id !== todoId) : [];
+    await getOrCreateAccountStorage(account.uuid).setItem('todos', newTodos);
+};
 
-    await (await getOrCreateAccountStorage(account.uuid)).setItem('todos', newTodos);
+export const setTodoAsDone = async (accountUuid: string | undefined, id: number | undefined): Promise<void> => {
+    if (id) {
+        const account = await resolveAccount(accountUuid, id);
+        if (!account) {
+            throw new Error('Could not find the GitLab account for this to-do.');
+        }
+        await markAccountTodosDone(account, id);
+        return;
+    }
 
-    return;
+    const settings = await getConfiguration(['accounts']);
+    const accounts = settings.accounts ?? [];
+    if (accounts.length === 0) {
+        throw new Error('Could not find a GitLab account to update.');
+    }
+
+    for (const account of accounts) {
+        await markAccountTodosDone(account);
+    }
 };

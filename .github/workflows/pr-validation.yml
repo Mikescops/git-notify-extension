@@ -48,7 +48,23 @@ jobs:
 
             - run: pnpm run build:prod
 
+            - name: Install Playwright Chromium
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: Run Playwright tests
+              run: pnpm exec playwright test
+              env:
+                  PLAYWRIGHT_EXTENSION_PATH: dist/mv3
+
             - run: pnpm run lint
+
+            - name: Upload screenshots
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: screenshots
+                  path: test-results/screenshots
+                  if-no-files-found: ignore
 
             - name: Upload artifact
               uses: actions/upload-artifact@v4

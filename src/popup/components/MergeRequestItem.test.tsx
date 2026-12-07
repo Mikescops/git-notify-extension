@@ -1,5 +1,5 @@
 import { ThemeProvider, ActionList } from '@primer/react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { testAccount, testMergeRequest } from '../../test/fixtures';
 import { resetStorage, seedConfiguration } from '../../test/storage';
@@ -27,5 +27,28 @@ describe('MergeRequestItem', () => {
 
         expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
         expect(screen.getByTitle('Pipeline succeeded')).toBeInTheDocument();
+    });
+
+    it('renders markdown lists in the description dropdown', async () => {
+        const mr = {
+            ...testMergeRequest,
+            description: '- first item\n- second item\n\n> quoted note'
+        };
+
+        render(
+            <ThemeProvider>
+                <ActionList role="list">
+                    <MergeRequestItem mr={mr} />
+                </ActionList>
+            </ThemeProvider>
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Toggle description' }));
+
+        expect(screen.getByText('first item')).toBeInTheDocument();
+        expect(screen.getByText('second item')).toBeInTheDocument();
+        expect(screen.getByText('quoted note')).toBeInTheDocument();
+        expect(document.querySelectorAll('.markdownContent li')).toHaveLength(2);
+        expect(document.querySelector('.markdownContent blockquote')).toBeTruthy();
     });
 });

@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
     {
-        ignores: ['src/types.ts', 'dist/**', 'node_modules/**']
+        ignores: ['src/types.ts', 'dist/**', 'node_modules/**', 'e2e/**']
     },
     eslint.configs.recommended,
     ...tseslint.configs.recommended,

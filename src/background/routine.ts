@@ -64,9 +64,9 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
     const todos = result.flatMap((r) => (!(r.data.todos instanceof Error) ? r.data.todos : []));
 
     /** Update alert badge */
-    const alertBadgeCounters = settings.alertBadgeCounters;
+    const alertBadgeCounters = (settings.alertBadgeCounters ?? []).map(Number);
     const badgeText = [];
-    let badgeColor = 'black';
+    let badgeColor = '#000000';
 
     if (alertBadgeCounters.includes(0) && (mrToReview > 0 || alertBadgeCounters.length > 1)) {
         badgeText.push(mrToReview);
