@@ -13,7 +13,7 @@ export const Issues = (props: Props): JSX.Element => {
         return <EmptyItems />;
     }
     return (
-        <ActionList className={'mrList'} role="list">
+        <ActionList className={'mrList'} role="list" variant="full">
             {props.issues.map((issue: IssueSchema) => (
                 <IssueItem issue={issue} key={issue.id} />
             ))}

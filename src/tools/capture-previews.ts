@@ -114,7 +114,7 @@ const screens: ScreenDef[] = [
             await page.getByRole('button', { name: 'Toggle description' }).first().click();
         },
         ready: async (page) => {
-            await page.locator('.markdownContent li', { hasText: 'Updated @types/node' }).waitFor();
+            await page.locator('.markdownContent li', { hasText: 'Cache node_modules' }).waitFor();
             await page.locator('.markdownContent blockquote').waitFor();
             await page.locator('.markdownContent table').waitFor();
         }
@@ -234,7 +234,7 @@ ${rows}
 Options:
   --list              Print screens and exit
   --promo             Regenerate store listing images after capture
-  --theme light|dark|both   Color scheme (default light)
+  --theme light|dark|both   Color scheme (default light). Dark files are *-dark.png
   --out <dir>         Output directory (default previews)
 `;
 };

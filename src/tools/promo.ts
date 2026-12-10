@@ -4,6 +4,7 @@
  * Chrome: screenshots 01–05 (1280×800), small 440×280, marquee 1400×560
  * Edge:   screenshots 01–06 (1280×800), small 440×280, large 1400×560, logo 300×300
  * Firefox: screenshots 01–05 (1280×800) — AMO has no promo tiles
+ * README: gallery.png and gallery-dark.png masonry collages
  *
  * PNG 24-bit, no alpha. Run: pnpm run store:promo
  */
@@ -15,9 +16,9 @@ import { chromium, type Browser } from '@playwright/test';
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'store');
-const FONT =
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
+const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
 const LIGHT_GRADIENT = 'linear-gradient(155deg, #dbeafe 0%, #eef2ff 48%, #ede9fe 100%)';
+const DARK_GRADIENT = 'linear-gradient(155deg, #0f172a 0%, #1e1b4b 48%, #312e81 100%)';
 
 const toDataUri = (filePath: string): string => {
     const buffer = fs.readFileSync(filePath);
@@ -25,7 +26,13 @@ const toDataUri = (filePath: string): string => {
 };
 
 const ghostUri = toDataUri(path.join(ROOT, 'assets/icons/git-ghost.png'));
-const shot = (name: string): string => toDataUri(path.join(ROOT, 'previews', name));
+const shot = (name: string): string => {
+    const filePath = path.join(ROOT, 'previews', name);
+    if (!fs.existsSync(filePath)) {
+        throw new Error(`Missing preview ${name}. Run pnpm run store:preview -- all --theme both`);
+    }
+    return toDataUri(filePath);
+};
 
 const pageCss = `
   * { box-sizing: border-box; }
@@ -208,6 +215,102 @@ ${pageCss}
 </body>
 </html>`;
 
+const GALLERY_PREVIEWS = [
+    'preview-todo.png',
+    'preview-reviews.png',
+    'preview-description.png',
+    'preview-issues.png',
+    'preview-projects.png',
+    'preview-under-review.png'
+];
+
+const collageHtml = (theme: 'light' | 'dark'): string => {
+    const dark = theme === 'dark';
+    const title = dark
+        ? 'The same inbox in <span class="keyword">dark</span> mode'
+        : 'GitLab <span class="keyword">reviews</span>, ' +
+          '<span class="keyword">issues</span>, and <span class="keyword">to-dos</span>';
+    const keyword = dark
+        ? 'linear-gradient(105deg, #38bdf8 0%, #818cf8 52%, #c084fc 100%)'
+        : 'linear-gradient(105deg, #0284c7 0%, #4f46e5 52%, #9333ea 100%)';
+    const card = dark ? '#0d1117' : '#fff';
+    const shadow = dark ? '0 12px 32px rgba(0, 0, 0, 0.38)' : '0 12px 32px rgba(15, 23, 42, 0.1)';
+    const tiles = GALLERY_PREVIEWS.map((file) => {
+        const src = shot(dark ? file.replace(/\.png$/, '-dark.png') : file);
+        return `<div class="tile"><img class="shot" src="${src}" alt=""></div>`;
+    }).join('');
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: ${FONT};
+  color: ${dark ? '#f8fafc' : '#111827'};
+  background: ${dark ? DARK_GRADIENT : LIGHT_GRADIENT};
+}
+.frame {
+  width: 100%;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 36px 36px;
+}
+.title {
+  margin: 0 0 20px;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  text-align: center;
+  color: ${dark ? '#f8fafc' : '#111827'};
+}
+.keyword {
+  background-image: ${keyword};
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.collage {
+  width: 100%;
+  columns: 2;
+  column-gap: 20px;
+  column-fill: balance;
+}
+.tile {
+  break-inside: avoid;
+  margin: 0 0 20px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: ${card};
+  box-shadow: ${shadow};
+}
+.tile:last-child { margin-bottom: 0; }
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+</style>
+</head>
+<body>
+  <div class="frame">
+    <h1 class="title">${title}</h1>
+    <div class="collage">
+      ${tiles}
+    </div>
+  </div>
+</body>
+</html>`;
+};
+
 const logoHtml = (): string => `<!DOCTYPE html>
 <html>
 <head>
@@ -241,10 +344,11 @@ const render = async (
     html: string,
     width: number,
     height: number,
-    dest: string
+    dest: string,
+    fitContent = false
 ): Promise<void> => {
     const page = await browser.newPage({
-        viewport: { width, height },
+        viewport: { width, height: fitContent ? Math.max(height, 2400) : height },
         deviceScaleFactor: 1
     });
     try {
@@ -252,6 +356,10 @@ const render = async (
         await page.waitForFunction(() =>
             [...document.images].every((image) => image.complete && image.naturalWidth > 0)
         );
+        if (fitContent) {
+            const contentHeight = await page.evaluate(() => Math.ceil(document.body.scrollHeight));
+            await page.setViewportSize({ width, height: contentHeight });
+        }
         const jpeg = await page.screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
         flattenJpegToPng(jpeg, dest);
     } finally {
@@ -259,51 +367,50 @@ const render = async (
     }
 };
 
-const screenshots: Array<{ title: string; preview: string; file: string; layout: 'wide' | 'tall' }> =
-    [
-        {
-            title: 'Be on time for <span class="keyword">reviews</span>',
-            preview: 'preview-reviews.png',
-            file: '01-reviews.png',
-            layout: 'wide'
-        },
-        {
-            title: 'Follow your <span class="keyword">issues</span>',
-            preview: 'preview-issues.png',
-            file: '02-issues.png',
-            layout: 'wide'
-        },
-        {
-            title: 'Manage your <span class="keyword">To-Do</span> list',
-            preview: 'preview-todo.png',
-            file: '03-todos.png',
-            layout: 'wide'
-        },
-        {
-            title: 'Connect every <span class="keyword">GitLab</span> account',
-            preview: 'preview-options.png',
-            file: '04-options.png',
-            layout: 'tall'
-        },
-        {
-            title: 'Know what you already <span class="keyword">reviewed</span>',
-            preview: 'preview-under-review.png',
-            file: '05-under-review.png',
-            layout: 'wide'
-        },
-        {
-            title: 'Read the <span class="keyword">description</span> in one click',
-            preview: 'preview-description.png',
-            file: '06-description.png',
-            layout: 'wide'
-        },
-        {
-            title: 'Jump into your <span class="keyword">projects</span>',
-            preview: 'preview-projects.png',
-            file: '07-projects.png',
-            layout: 'wide'
-        }
-    ];
+const screenshots: Array<{ title: string; preview: string; file: string; layout: 'wide' | 'tall' }> = [
+    {
+        title: 'Be on time for <span class="keyword">reviews</span>',
+        preview: 'preview-reviews.png',
+        file: '01-reviews.png',
+        layout: 'wide'
+    },
+    {
+        title: 'Follow your <span class="keyword">issues</span>',
+        preview: 'preview-issues.png',
+        file: '02-issues.png',
+        layout: 'wide'
+    },
+    {
+        title: 'Manage your <span class="keyword">To-Do</span> list',
+        preview: 'preview-todo.png',
+        file: '03-todos.png',
+        layout: 'wide'
+    },
+    {
+        title: 'Connect every <span class="keyword">GitLab</span> account',
+        preview: 'preview-options.png',
+        file: '04-options.png',
+        layout: 'tall'
+    },
+    {
+        title: 'Know what you already <span class="keyword">reviewed</span>',
+        preview: 'preview-under-review.png',
+        file: '05-under-review.png',
+        layout: 'wide'
+    },
+    {
+        title: 'Read the <span class="keyword">description</span> in one click',
+        preview: 'preview-description.png',
+        file: '06-description.png',
+        layout: 'wide'
+    },
+    {
+        title: 'Jump into your <span class="keyword">projects</span>',
+        preview: 'preview-projects.png',
+        file: '07-projects.png',
+        layout: 'wide'
+    }
+];
 
 (async () => {
     fs.mkdirSync(path.join(OUT, 'screenshots'), { recursive: true });
@@ -313,13 +420,7 @@ const screenshots: Array<{ title: string; preview: string; file: string; layout:
     try {
         for (const item of screenshots) {
             const dest = path.join(OUT, 'screenshots', item.file);
-            await render(
-                browser,
-                screenshotHtml(item.title, shot(item.preview), item.layout),
-                1280,
-                800,
-                dest
-            );
+            await render(browser, screenshotHtml(item.title, shot(item.preview), item.layout), 1280, 800, dest);
             console.log(`wrote ${path.relative(ROOT, dest)}`);
         }
 
@@ -334,6 +435,14 @@ const screenshots: Array<{ title: string; preview: string; file: string; layout:
         const logo = path.join(OUT, 'tiles', 'logo-300x300.png');
         await render(browser, logoHtml(), 300, 300, logo);
         console.log(`wrote ${path.relative(ROOT, logo)}`);
+
+        const gallery = path.join(OUT, 'tiles', 'gallery.png');
+        await render(browser, collageHtml('light'), 1400, 1800, gallery, true);
+        console.log(`wrote ${path.relative(ROOT, gallery)}`);
+
+        const galleryDark = path.join(OUT, 'tiles', 'gallery-dark.png');
+        await render(browser, collageHtml('dark'), 1400, 1800, galleryDark, true);
+        console.log(`wrote ${path.relative(ROOT, galleryDark)}`);
     } finally {
         await browser.close();
     }

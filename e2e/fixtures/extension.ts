@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
-import { gitlabProjectApiPayload, populatedQuickProjects } from './data';
+import { denseQuickProjects, gitlabProjectApiPayload } from './data';
 import { clearGitLabAlarms } from '../helpers/storage';
 
 type Manifest = {
@@ -20,7 +20,7 @@ type ExtensionFixtures = {
 };
 
 const extensionPath = path.resolve(process.env.PLAYWRIGHT_EXTENSION_PATH ?? 'dist/mv3');
-const avatarsDir = path.join(__dirname, 'avatars');
+const avatarsDir = path.join(process.cwd(), 'e2e/fixtures/avatars');
 const fallbackAvatar = path.join(avatarsDir, 'ada.png');
 
 const avatarForUrl = (url: string): string => {
@@ -75,9 +75,9 @@ export const test = base.extend<ExtensionFixtures>({
                     url.pathname === '/api/v4/user' || url.pathname === '/api/v4/users'
                         ? { id: 1, name: 'Ada Lovelace', username: 'ada' }
                         : url.pathname.includes('/contributed_projects')
-                          ? populatedQuickProjects.workedOn.map(gitlabProjectApiPayload)
+                          ? denseQuickProjects.workedOn.map(gitlabProjectApiPayload)
                           : url.searchParams.get('starred') === 'true'
-                            ? populatedQuickProjects.favorites.map(gitlabProjectApiPayload)
+                            ? denseQuickProjects.favorites.map(gitlabProjectApiPayload)
                             : [];
                 await route.fulfill({
                     status: 200,

@@ -15,7 +15,7 @@ interface Props {
 const NAV_EXTRAS: Record<TabId, { color: string; icon?: Icon; iconOnly?: boolean }> = {
     to_review: { color: '220, 53, 69' },
     under_review: { color: '40, 167, 69' },
-    drafts: { color: '72, 72, 72' },
+    drafts: { color: 'var(--nav-drafts-rgb)' },
     issues: { color: '253, 126, 20' },
     todo_list: { color: '31, 120, 209' },
     projects: { color: '88, 166, 255', icon: RepoIcon, iconOnly: true },

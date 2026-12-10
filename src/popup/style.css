@@ -36,13 +36,30 @@ body {
     /* This is a fix for Chrome */
     overflow: overlay;
     /* Override default styles */
-    padding: 6px !important;
+    padding: 6px 0 !important;
     max-height: 434px;
+    width: 100%;
+}
+
+.mrItem {
+    width: 100%;
+    margin-inline: 0 !important;
 }
 
 .mrItem,
 .mrItem * {
     cursor: default !important;
+}
+
+.mrItem > [class*='ActionListContent'] {
+    width: 100%;
+    grid-template-columns: min-content min-content min-content minmax(0, 1fr);
+}
+
+.mrItem [class*='ActionListSubContent'],
+.mrItem [data-component='ActionList.Item.Label'] {
+    width: 100%;
+    min-width: 0;
 }
 
 .mrItem a,
@@ -329,6 +346,7 @@ body {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
+    width: 100%;
 }
 
 .itemMain {
@@ -485,6 +503,16 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
     overflow: hidden;
+}
+
+:root {
+    --nav-drafts-rgb: 72, 72, 72;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --nav-drafts-rgb: 108, 117, 125;
+    }
 }
 
 .navItem {

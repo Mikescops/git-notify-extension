@@ -39,23 +39,11 @@ Upgrading from 2.x migrates your existing token and host into the first account.
 ## Screenshots
 
 <p align="center">
-  <img src="./store/screenshots/01-reviews.png" alt="Be on time for reviews">
+  <img src="./store/tiles/gallery.png" alt="GitLab reviews, issues, to-dos, and projects in the toolbar popup">
 </p>
 
 <p align="center">
-  <img src="./store/screenshots/02-issues.png" alt="Follow your issues">
-</p>
-
-<p align="center">
-  <img src="./store/screenshots/03-todos.png" alt="Manage your To-Do list">
-</p>
-
-<p align="center">
-  <img src="./store/screenshots/07-projects.png" alt="Jump into your projects">
-</p>
-
-<p align="center">
-  <img src="./store/screenshots/04-options.png" alt="Connect every GitLab account">
+  <img src="./store/tiles/gallery-dark.png" alt="The same popup in dark mode">
 </p>
 
 ## Develop
@@ -83,15 +71,15 @@ pnpm run build:prod && pnpm run zip
 
 Load an unpacked Chrome build from `chrome://extensions` → Developer mode → `dist/mv3`.
 
-Store listing images (1280×800 screenshots, 440×280 tile, 1400×560 marquee) are generated with:
+Store listing images (1280×800 screenshots, 440×280 tile, 1400×560 marquee, masonry galleries) are generated with:
 
 ```bash
-pnpm run store:preview -- options   # recapture any screen into previews/
-pnpm run store:preview -- all       # reviews, issues, todos, options, under-review, description, projects
-pnpm run store:promo                # wrap previews into store listing images
+pnpm run store:preview -- options          # recapture any screen into previews/
+pnpm run store:preview -- all --theme both # light and dark (*-dark.png) for every store screen
+pnpm run store:promo                       # wrap previews into store listing images and README collages
 ```
 
-`pnpm run store:preview -- --list` prints every screen. Pass `--promo` to run `store:promo` after capture.
+`pnpm run store:preview -- --list` prints every screen. Pass `--promo` to run `store:promo` after capture. Dark previews are used for the README gallery tile.
 
 ## Docs
 

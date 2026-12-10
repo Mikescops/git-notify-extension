@@ -71,37 +71,34 @@ export const unapprovedMergeRequest = {
     id: 101,
     iid: 7,
     title: 'Fix the pipeline timeout',
-    description: `# Something
+    description: `CI jobs on \`test\` started hitting the 60s timeout after the runner image bump.
 
-> block quote
+> \`pnpm install\` now sits idle until GitLab kills the job.
 
-- Updated @types/node to version 26.6.6 in various packages.
-- Upgraded @types/chrome to version 0.3.7 in apps/code-verify.
-- Nested:
-  - inner item
+## Changes
 
-1. First numbered step
-2. Second numbered step
+- Raise the \`test\` job timeout from 60s to 15m in \`.gitlab-ci.yml\`
+- Cache \`node_modules\` on \`main\` and \`release/*\`
+- Nested fallback:
+  - Restore the previous cache key if the lockfile is unchanged
 
-Changelog: synchronized dependency versions for consistency.
+1. Confirm the cache key matches \`pnpm-lock.yaml\`
+2. Watch the next nightly pipeline on \`pixelswap/git-notify\`
 
-| header | header |
-| --- | --- |
-| y | y |
-| y | y |
+| Job | Before | After |
+| --- | --- | --- |
+| test | timeout at 60s | ~2m |
+| lint | 48s | 51s |
 
----
+- [x] Reproduced on \`main\`
+- [ ] Open a follow-up for the runner image
 
-- [ ] open task
-- [x] done task
-
-Use \`pnpm test\` or ~~skip~~ this.
-
-\`\`\`ts
-const ready = true;
+\`\`\`yaml
+test:
+  timeout: 15 minutes
 \`\`\`
 
-yes`,
+Run \`pnpm test\` locally before merging.`,
     web_url: 'https://gitlab.example.com/pixelswap/git-notify/-/merge_requests/7',
     created_at: hoursAgo(3),
     source_branch: 'fix/timeout',
@@ -118,7 +115,7 @@ yes`,
     approvals: {
         user_has_approved: false,
         approved: false,
-        approved_by: []
+        approved_by: [] as Array<{ user: typeof ada }>
     }
 };
 
@@ -461,6 +458,228 @@ export const gitlabProjectApiPayload = (project: (typeof populatedQuickProjects.
     web_url: project.webUrl,
     last_activity_at: project.lastActivityAt
 });
+
+const people = [ada, grace, linus, margaret];
+const pipelineStatuses = ['success', 'failed', 'running', 'success'] as const;
+
+const denseMergeRequest = (
+    index: number,
+    title: string,
+    extras: Partial<typeof unapprovedMergeRequest> = {}
+): typeof unapprovedMergeRequest => {
+    const id = 1100 + index;
+    const author = people[index % people.length];
+    const assignee = people[(index + 1) % people.length];
+    const reviewer = people[(index + 2) % people.length];
+    const status = pipelineStatuses[index % pipelineStatuses.length];
+    const branch = extras.source_branch ?? `feat/dense-${index}`;
+    return {
+        ...unapprovedMergeRequest,
+        id,
+        iid: id,
+        title,
+        description: extras.description ?? `Notes for ${title}.`,
+        web_url: `https://gitlab.example.com/pixelswap/git-notify/-/merge_requests/${id}`,
+        created_at: hoursAgo((index % 40) + 1),
+        source_branch: branch,
+        references: { full: `pixelswap/git-notify!${id}`, relative: `!${id}`, short: `!${id}` },
+        author,
+        assignees: [assignee, author],
+        reviewers: [reviewer],
+        user_notes_count: (index % 9) + 1,
+        blocking_discussions_resolved: index % 3 !== 0,
+        pipeline: pipeline(2100 + index, status, branch),
+        approvals: {
+            user_has_approved: index % 5 === 0,
+            approved: index % 5 === 0,
+            approved_by: index % 5 === 0 ? [{ user: ada }] : ([] as Array<{ user: typeof ada }>)
+        },
+        ...extras
+    };
+};
+
+const denseIssue = (index: number, title: string, labels: string[]): typeof testIssue => {
+    const id = 2200 + index;
+    const author = people[index % people.length];
+    return {
+        ...testIssue,
+        id,
+        iid: id,
+        title,
+        description: `${title} on the dense inbox.`,
+        web_url: `https://gitlab.example.com/pixelswap/git-notify/-/issues/${id}`,
+        created_at: daysAgo((index % 14) + 1),
+        user_notes_count: (index % 7) + 1,
+        labels,
+        references: { full: `pixelswap/git-notify#${id}`, relative: `#${id}`, short: `#${id}` },
+        author,
+        assignees: [author, people[(index + 1) % people.length]]
+    };
+};
+
+const denseTodo = (
+    index: number,
+    actionName: string,
+    body: string,
+    targetType: 'MergeRequest' | 'Issue' | 'Namespace' = 'MergeRequest'
+) => {
+    const id = 3300 + index;
+    const author = people[index % people.length];
+    const iid = 4000 + index;
+    return {
+        id,
+        action_name: actionName,
+        body,
+        created_at: hoursAgo((index % 72) + 1),
+        target_url:
+            targetType === 'Namespace'
+                ? 'https://gitlab.example.com/'
+                : `https://gitlab.example.com/pixelswap/git-notify/-/${targetType === 'Issue' ? 'issues' : 'merge_requests'}/${iid}`,
+        author,
+        target_type: targetType,
+        target: targetType === 'Namespace' ? {} : { iid }
+    };
+};
+
+const REVIEW_TITLES = [
+    'Fix the pipeline timeout',
+    'Harden token storage',
+    'Retry GitLab 429s in the poller',
+    'Restore relative avatar URLs',
+    'Cache merge request extra info',
+    'Show draft badge in the under-review tab',
+    'Handle empty todo lists',
+    'Add keyboard shortcut for refresh',
+    'Persist last opened tab',
+    'Collapse long markdown descriptions',
+    'Respect GitLab CE missing approvals API',
+    'Throttle badge updates',
+    'Fix avatar fallback for relative URLs',
+    'Surface unresolved threads in the list',
+    'Align pipeline badge colors',
+    'Remember collapsed description state'
+];
+
+const UNDER_REVIEW_TITLES = [
+    'Document the polling interval',
+    'Clip popup screenshots to content',
+    'Polish the options layout',
+    'Add a pick-reviewer empty state',
+    'Group projects by host',
+    'Hide unused nav tabs',
+    'Support multiple GitLab accounts',
+    'Refresh starred projects on demand',
+    'Show last activity on projects',
+    'Fix tooltip overflow on narrow popup'
+];
+
+const DRAFT_TITLES = [
+    'Experiment with a denser empty state',
+    'Draft: rewrite the poller in workers',
+    'Draft: primer dark theme audit',
+    'Draft: split account storage',
+    'Draft: add issue labels filter',
+    'Draft: keyboard nav for the list',
+    'Draft: firefox options clip',
+    'Draft: store listing collage'
+];
+
+const ISSUE_TITLES: Array<[string, string[]]> = [
+    ['Broken login form', ['bug', 'frontend']],
+    ['Safari clips the options checkbox group', ['bug', 'safari']],
+    ['Badge color ignores dark mode', ['ux']],
+    ['Document the 2.x settings migration', ['docs']],
+    ['Popup flashes white in dark mode', ['bug', 'ux']],
+    ['Nav counters wrap on Edge', ['bug']],
+    ['Empty inbox ghost is too large', ['ux']],
+    ['Markdown tables overflow the list', ['bug']],
+    ['Token field is not masked', ['security']],
+    ['Projects search is case sensitive', ['ux']],
+    ['To-do mark as done is slow', ['perf']],
+    ['Onboarding copy mentions Chrome only', ['docs']]
+];
+
+const TODO_ROWS: Array<[string, string, 'MergeRequest' | 'Issue' | 'Namespace']> = [
+    ['unmergeable', 'chore(deps): update package dependencies across multiple apps', 'MergeRequest'],
+    ['build_failed', 'Harden token storage', 'MergeRequest'],
+    ['assigned', 'Please review the login fix', 'MergeRequest'],
+    ['mentioned', 'Can you take a look at the CI job?', 'MergeRequest'],
+    ['assigned', 'Update existing free account to make them expire sooner', 'Issue'],
+    ['merge_train_removed', 'fix: update InboxDetail and Sign components', 'MergeRequest'],
+    ['approval_required', 'Cache merge request extra info', 'MergeRequest'],
+    ['build_failed', 'Retry GitLab 429s in the poller', 'MergeRequest'],
+    ['assigned', 'Broken login form', 'Issue'],
+    ['mentioned', 'Surface unresolved threads in the list', 'MergeRequest'],
+    ['unmergeable', 'Align pipeline badge colors', 'MergeRequest'],
+    ['marked', 'Persist last opened tab', 'MergeRequest'],
+    ['assigned', 'Safari clips the options checkbox group', 'Issue'],
+    ['build_failed', 'Throttle badge updates', 'MergeRequest'],
+    ['approval_required', 'Group projects by host', 'MergeRequest'],
+    ['mentioned', 'Document the 2.x settings migration', 'Issue'],
+    ['unmergeable', 'Fix tooltip overflow on narrow popup', 'MergeRequest'],
+    ['access_granted', 'You now have access to AI-native features', 'Namespace']
+];
+
+const FAVORITE_PROJECTS = [
+    'git-notify',
+    'design-system',
+    'handbook',
+    'web',
+    'mobile',
+    'api-gateway',
+    'auth',
+    'billing',
+    'docs',
+    'cli'
+];
+
+const WORKED_ON_PROJECTS = [
+    'website',
+    'billing-api',
+    'infra',
+    'observability',
+    'ci-templates',
+    'terraform',
+    'design-tokens',
+    'status-page',
+    'sdk',
+    'playground'
+];
+
+export const denseAccountData = {
+    mrReviewed: 10,
+    mrToReview: REVIEW_TITLES.length,
+    mrReceived: REVIEW_TITLES.map((title, index) => denseMergeRequest(index, title)),
+    mrGiven: UNDER_REVIEW_TITLES.map((title, index) =>
+        denseMergeRequest(100 + index, title, {
+            approvals: {
+                user_has_approved: true,
+                approved: index < 6,
+                approved_by: [{ user: ada }]
+            }
+        })
+    ),
+    myDrafts: DRAFT_TITLES.map((title, index) =>
+        denseMergeRequest(200 + index, title, {
+            draft: true,
+            work_in_progress: true,
+            source_branch: `wip/dense-${index}`
+        })
+    ),
+    issues: ISSUE_TITLES.map(([title, labels], index) => denseIssue(index, title, labels)),
+    todos: TODO_ROWS.map(([action, body, targetType], index) => denseTodo(index, action, body, targetType)),
+    lastUpdateDateUnix: LAST_UPDATE,
+    errors: {}
+};
+
+export const denseQuickProjects = {
+    favorites: FAVORITE_PROJECTS.map((name, index) =>
+        screenshotProject(110 + index, name, `pixelswap/${name}`, hoursAgo(index + 1), true)
+    ),
+    workedOn: WORKED_ON_PROJECTS.map((name, index) =>
+        screenshotProject(210 + index, name, index === 2 ? `ops/${name}` : `pixelswap/${name}`, daysAgo(index + 1), false)
+    )
+};
 
 export const emptyAccountData = {
     mrReviewed: 0,
