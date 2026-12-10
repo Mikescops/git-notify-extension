@@ -35,7 +35,8 @@ export const mapLegacyDefaultTab = (value: unknown): TabId | undefined => {
         value === 'issues' ||
         value === 'todo_list' ||
         value === 'pick' ||
-        value === 'drafts'
+        value === 'drafts' ||
+        value === 'projects'
     ) {
         return value;
     }

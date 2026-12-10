@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { QuickProjectsList } from '../common/types';
 
 export const defaultSendMessage = async (message: { type?: string }) => {
     if (message?.type === 'ping') {
@@ -18,6 +19,10 @@ export const defaultSendMessage = async (message: { type?: string }) => {
     }
     if (message?.type === 'getProjectsList') {
         return [];
+    }
+    if (message?.type === 'getQuickProjects') {
+        const emptyProjects: QuickProjectsList = { favorites: [], workedOn: [] };
+        return emptyProjects;
     }
     return undefined;
 };

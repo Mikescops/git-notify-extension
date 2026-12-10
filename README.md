@@ -33,7 +33,7 @@ Upgrading from 2.x migrates your existing token and host into the first account.
 | --- | --- |
 | Merge requests assigned to you | Issues you are assigned to |
 | Merge requests you opened, including drafts | To-do list with mark as done |
-| Pipeline status and unresolved threads | Pick a random reviewer from a group |
+| Pipeline status and unresolved threads | Starred and recent projects |
 | Several GitLab accounts in one popup | Alert badge for reviews, issues, or to-dos |
 
 ## Screenshots
@@ -48,6 +48,10 @@ Upgrading from 2.x migrates your existing token and host into the first account.
 
 <p align="center">
   <img src="./store/screenshots/03-todos.png" alt="Manage your To-Do list">
+</p>
+
+<p align="center">
+  <img src="./store/screenshots/07-projects.png" alt="Jump into your projects">
 </p>
 
 <p align="center">
@@ -83,7 +87,7 @@ Store listing images (1280×800 screenshots, 440×280 tile, 1400×560 marquee) a
 
 ```bash
 pnpm run store:preview -- options   # recapture any screen into previews/
-pnpm run store:preview -- all       # reviews, issues, todos, options, under-review, description
+pnpm run store:preview -- all       # reviews, issues, todos, options, under-review, description, projects
 pnpm run store:promo                # wrap previews into store listing images
 ```
 

@@ -454,8 +454,46 @@ body {
     color: var(--fgColor-default);
 }
 
+.projectsSearch {
+    padding: 8px 12px 4px;
+}
+
+.projectMain {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    gap: 2px;
+}
+
+.projectTitle {
+    min-width: 0;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    color: var(--fgColor-default);
+}
+
+.projectPath {
+    color: var(--fgColor-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
 .navItem {
     --nav-rgb: 200, 200, 200;
+    padding-inline: 6px !important;
+}
+
+.navItemIconOnly [data-component='icon'] {
+    margin-inline-end: 0 !important;
 }
 
 .navItem:hover {
@@ -470,9 +508,23 @@ body {
     font-weight: 400;
 }
 
-.navItem span:last-child span {
+.navItem span:last-child span,
+[data-nav-item] [data-component='counter'] span,
+[style*='--nav-rgb'] [data-component='counter'] span {
     background-color: rgb(var(--nav-rgb));
     color: #fff;
+}
+
+.navItemIconOnly span[data-component='text'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 .tooltipTrigger {

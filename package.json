@@ -6,7 +6,7 @@
     "source": "src/popup/popup.html",
     "scripts": {
         "start": "pnpm run copy-config:dev; parcel --host localhost --target mv3",
-        "build:dev": "pnpm run copy-config:dev; parcel build --target mv3",
+        "build:dev": "rm -rf .parcel-cache; pnpm run copy-config:dev; parcel build --target mv3",
         "build:prod": "rm -rf dist/ .parcel-cache; pnpm run copy-config:prod; pnpm run build:prod:mv3; pnpm run build:prod:mv2",
         "build:prod:mv3": "parcel build --target mv3",
         "build:prod:mv2": "parcel build --target mv2",

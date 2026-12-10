@@ -32,6 +32,25 @@ describe('Popup App', () => {
         await resetStorage();
     });
 
+    it('shows the Projects tab without waiting for merge request data', async () => {
+        sendMessage.mockImplementation((message) => {
+            if (message?.type === 'getQuickProjects') {
+                return Promise.resolve({ favorites: [], workedOn: [] });
+            }
+            return new Promise(() => undefined) as Promise<never>;
+        });
+        await seedConfiguration({
+            accounts: [testAccount],
+            defaultTab: 'projects'
+        });
+        await seedGlobalError(null);
+
+        render(<App />);
+
+        expect(await screen.findByRole('textbox', { name: /search projects/i })).toBeInTheDocument();
+        expect(await screen.findByText('No starred or contributed projects')).toBeInTheDocument();
+    });
+
     it('shows a loading state while data is fetched', async () => {
         sendMessage.mockImplementation(() => new Promise(() => undefined) as Promise<never>);
         await seedSuccessfulPopup();
@@ -52,6 +71,9 @@ describe('Popup App', () => {
         render(<App />);
         expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /to review/i })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Projects' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Pick' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'To-Dos' })).toBeInTheDocument();
     });
 
     it('switches to Issues and To-Do tabs', async () => {
@@ -63,7 +85,7 @@ describe('Popup App', () => {
         await user.click(screen.getByRole('link', { name: /issues/i }));
         expect(await screen.findByText('Broken login form')).toBeInTheDocument();
 
-        await user.click(screen.getByRole('link', { name: /to-do list/i }));
+        await user.click(screen.getByRole('link', { name: /to-dos/i }));
         expect(await screen.findByText('Ada Lovelace assigned you')).toBeInTheDocument();
     });
 

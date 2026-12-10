@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
+import { gitlabProjectApiPayload, populatedQuickProjects } from './data';
 import { clearGitLabAlarms } from '../helpers/storage';
 
 type Manifest = {
@@ -65,6 +66,23 @@ export const test = base.extend<ExtensionFixtures>({
                 await route.fulfill({
                     path: avatarForUrl(route.request().url()),
                     contentType: 'image/png'
+                });
+                return;
+            }
+            const url = new URL(route.request().url());
+            if (url.hostname === 'gitlab.example.com') {
+                const json =
+                    url.pathname === '/api/v4/user' || url.pathname === '/api/v4/users'
+                        ? { id: 1, name: 'Ada Lovelace', username: 'ada' }
+                        : url.pathname.includes('/contributed_projects')
+                          ? populatedQuickProjects.workedOn.map(gitlabProjectApiPayload)
+                          : url.searchParams.get('starred') === 'true'
+                            ? populatedQuickProjects.favorites.map(gitlabProjectApiPayload)
+                            : [];
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify(json)
                 });
                 return;
             }

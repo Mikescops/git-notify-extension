@@ -9,10 +9,20 @@ import { pingBackend } from './utils/ping';
 import { TabId } from '../common/types';
 import { AppStatus } from './types';
 import { GlobalError } from '../common/errors';
-import { getConfiguration } from '../common/storage';
+import { getConfiguration, mapLegacyDefaultTab, setCurrentAccountUuids } from '../common/storage';
 
 import './style.css';
 import './components/style.css';
+
+const DEFAULT_TAB_STORAGE_KEY = 'gitNotify:defaultTab';
+
+const readStoredDefaultTab = (): TabId => {
+    try {
+        return mapLegacyDefaultTab(localStorage.getItem(DEFAULT_TAB_STORAGE_KEY)) ?? 'to_review';
+    } catch {
+        return 'to_review';
+    }
+};
 
 export const App = () => {
     const [appStatus, setAppStatus] = useState<AppStatus>('idle');
@@ -29,13 +39,20 @@ export const App = () => {
         errors: []
     });
 
-    const [currentTab, setCurrentTab] = useState('to_review' as TabId);
+    const [currentTab, setCurrentTab] = useState<TabId>(readStoredDefaultTab);
     const [gitlabAddress, setGitlabAddress] = useState('');
 
     const applySettings = useCallback(() => {
         const getSettings = getConfiguration(['defaultTab', 'accounts']);
         getSettings.then((settings) => {
-            setCurrentTab(settings.defaultTab ?? 'to_review');
+            const defaultTab = settings.defaultTab ?? 'to_review';
+            setCurrentTab(defaultTab);
+            try {
+                localStorage.setItem(DEFAULT_TAB_STORAGE_KEY, defaultTab);
+            } catch {
+                // Ignore private-mode failures.
+            }
+            setCurrentAccountUuids((settings.accounts ?? []).map((account) => account.uuid));
             setGitlabAddress(settings.accounts.length > 0 ? settings.accounts[0].address ?? 'https://gitlab.com' : '');
         });
     }, []);

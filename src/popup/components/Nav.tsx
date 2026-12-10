@@ -1,6 +1,6 @@
 import React from 'react';
 import { UnderlineNav } from '@primer/react';
-import { CodeOfConductIcon, Icon } from '@primer/octicons-react';
+import { CodeOfConductIcon, Icon, RepoIcon } from '@primer/octicons-react';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
 import { TabId } from '../../common/types';
 
@@ -23,6 +23,7 @@ export const Nav = (props: Props) => {
         color: string;
         counter?: string | number;
         icon?: Icon;
+        iconOnly?: boolean;
     }
 
     const items: NavItem[] = [
@@ -46,25 +47,29 @@ export const Nav = (props: Props) => {
         },
         { label: 'Issues', navigation: 'issues', color: '253, 126, 20', counter: issuesCount },
         {
-            label: 'To-Do List',
+            label: 'To-Dos',
             navigation: 'todo_list',
             color: '31, 120, 209',
             counter: mrData?.todos?.length
         },
-        { label: 'Pick', navigation: 'pick', color: '200, 200, 200', icon: CodeOfConductIcon }
+        { label: 'Projects', navigation: 'projects', color: '88, 166, 255', icon: RepoIcon, iconOnly: true },
+        { label: 'Pick', navigation: 'pick', color: '200, 200, 200', icon: CodeOfConductIcon, iconOnly: true }
     ];
 
     return (
-        <UnderlineNav aria-label="Main" loadingCounters={!mrData}>
+        <UnderlineNav aria-label="Main" loadingCounters={!mrData} variant="flush" hideIconsBreakpoint={null}>
             {items.map((item, index) => (
                 <UnderlineNav.Item
                     key={index}
                     href={`#${item.navigation}`}
                     onClick={() => setCurrentTab(item.navigation)}
                     aria-current={currentTab === item.navigation ? 'page' : undefined}
+                    aria-label={item.label}
+                    title={item.label}
                     counter={item.counter}
                     icon={item.icon}
-                    className="navItem"
+                    className={item.iconOnly ? 'navItem navItemIconOnly' : 'navItem'}
+                    data-nav-item=""
                     style={{ '--nav-rgb': item.color } as React.CSSProperties}
                 >
                     {item.label}

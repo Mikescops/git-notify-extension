@@ -424,6 +424,44 @@ export const populatedAccountData = {
     errors: {}
 };
 
+const screenshotProject = (
+    id: number,
+    name: string,
+    pathWithNamespace: string,
+    lastActivityAt: string,
+    starred: boolean
+) => ({
+    id,
+    name,
+    pathWithNamespace,
+    webUrl: `https://gitlab.example.com/${pathWithNamespace}`,
+    lastActivityAt,
+    starred,
+    accountUuid: ACCOUNT_UUID,
+    accountHost: 'gitlab.example.com'
+});
+
+export const populatedQuickProjects = {
+    favorites: [
+        screenshotProject(11, 'git-notify', 'pixelswap/git-notify', hoursAgo(2), true),
+        screenshotProject(12, 'design-system', 'pixelswap/design-system', daysAgo(1), true),
+        screenshotProject(13, 'handbook', 'pixelswap/handbook', daysAgo(3), true)
+    ],
+    workedOn: [
+        screenshotProject(21, 'website', 'pixelswap/website', hoursAgo(5), false),
+        screenshotProject(22, 'billing-api', 'pixelswap/billing-api', daysAgo(2), false),
+        screenshotProject(23, 'infra', 'ops/infra', daysAgo(6), false)
+    ]
+};
+
+export const gitlabProjectApiPayload = (project: (typeof populatedQuickProjects.favorites)[number]) => ({
+    id: project.id,
+    name: project.name,
+    path_with_namespace: project.pathWithNamespace,
+    web_url: project.webUrl,
+    last_activity_at: project.lastActivityAt
+});
+
 export const emptyAccountData = {
     mrReviewed: 0,
     mrToReview: 0,

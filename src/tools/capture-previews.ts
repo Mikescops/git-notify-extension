@@ -17,7 +17,9 @@ import { TabId } from '../common/types';
 import {
     defaultConfiguration,
     emptyAccountData,
+    gitlabProjectApiPayload,
     populatedAccountData,
+    populatedQuickProjects,
     testAccount,
     tokenMissingError
 } from '../../e2e/fixtures/data';
@@ -153,6 +155,26 @@ const screens: ScreenDef[] = [
         defaultTab: 'pick',
         ready: async (page) => {
             await page.getByText('Select a group').waitFor();
+        }
+    },
+    {
+        id: 'projects',
+        aliases: [],
+        preview: 'preview-projects.png',
+        page: 'popup',
+        store: true,
+        description: 'Projects tab',
+        defaultTab: 'projects',
+        ready: async (page) => {
+            await page.getByRole('textbox', { name: /search projects/i }).waitFor();
+            await page.getByRole('link', { name: /git-notify/i }).waitFor();
+            await page.getByRole('link', { name: /website/i }).waitFor();
+            await page.getByText('Favorites').waitFor();
+            await page.getByText('Worked on').waitFor();
+            const updating = page.getByText('Updating projects');
+            if ((await updating.count()) > 0) {
+                await updating.waitFor({ state: 'hidden' });
+            }
         }
     },
     {
@@ -366,7 +388,11 @@ const seedForScreen = (screen: ScreenDef) => {
             accounts
         },
         accountData: screen.emptyInbox ? emptyAccountData : populatedAccountData,
-        globalError: null
+        globalError: null,
+        gitlabQueryCache:
+            screen.id === 'projects'
+                ? { key: 'quickProjects', data: populatedQuickProjects, accountUuids: [testAccount.uuid] }
+                : undefined
     };
 };
 
@@ -413,6 +439,23 @@ const openPage = async (
                 await route.fulfill({
                     path: avatarForUrl(route.request().url()),
                     contentType: 'image/png'
+                });
+                return;
+            }
+            const url = new URL(route.request().url());
+            if (url.hostname === 'gitlab.example.com') {
+                let json: unknown = [];
+                if (url.pathname === '/api/v4/user' || url.pathname === '/api/v4/users') {
+                    json = { id: 1, name: 'Ada Lovelace', username: 'ada' };
+                } else if (url.pathname.includes('/contributed_projects')) {
+                    json = populatedQuickProjects.workedOn.map(gitlabProjectApiPayload);
+                } else if (url.searchParams.get('starred') === 'true') {
+                    json = populatedQuickProjects.favorites.map(gitlabProjectApiPayload);
+                }
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify(json)
                 });
                 return;
             }

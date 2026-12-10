@@ -107,6 +107,8 @@ export const App = () => {
                                 <Select.Option value="drafts">Drafts</Select.Option>
                                 <Select.Option value="issues">Issues</Select.Option>
                                 <Select.Option value="todo_list">To-Do List</Select.Option>
+                                <Select.Option value="projects">Projects</Select.Option>
+                                <Select.Option value="pick">Pick</Select.Option>
                             </Select>
                         </FormControl>
                         <CheckboxGroup

@@ -31,7 +31,23 @@ export interface GroupMember extends MemberSchema {
     mergeRequestsCount: number;
 }
 
-export type TabId = 'to_review' | 'under_review' | 'issues' | 'todo_list' | 'pick' | 'drafts';
+export type TabId = 'to_review' | 'under_review' | 'issues' | 'todo_list' | 'pick' | 'drafts' | 'projects';
+
+export interface QuickProject {
+    id: number;
+    name: string;
+    pathWithNamespace: string;
+    webUrl: string;
+    lastActivityAt: string;
+    starred: boolean;
+    accountUuid: string;
+    accountHost: string;
+}
+
+export interface QuickProjectsList {
+    favorites: QuickProject[];
+    workedOn: QuickProject[];
+}
 
 export interface Configuration {
     mode: 'production' | 'development';

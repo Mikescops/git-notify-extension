@@ -2,9 +2,16 @@ import {
     defaultConfiguration,
     emptyAccountData,
     populatedAccountData,
+    populatedQuickProjects,
     tokenMissingError
 } from './fixtures/data';
 import { expect, test } from './fixtures/extension';
+import {
+    expectNavCounterColor,
+    expectNavTabsVisible,
+    openNavOverflowMenu,
+    visibleNavItem
+} from './helpers/nav';
 import { captureThemes } from './helpers/screenshot';
 import { applyStorage } from './helpers/storage';
 
@@ -68,7 +75,7 @@ test.describe('popup', () => {
         });
 
         await captureThemes(page, 'popup-todos', async () => {
-            await page.getByRole('link', { name: /to-do list/i }).click();
+            await page.getByRole('link', { name: /to-dos/i }).click();
             await expect(page.getByText('Cannot be merged')).toBeVisible();
             await expect(page.getByText('Ada Lovelace assigned you').first()).toBeVisible();
         });
@@ -89,5 +96,63 @@ test.describe('popup', () => {
             await expect(page.getByText('Select a group')).toBeVisible();
             await expect(page.getByText('Choose a GitLab group to pick a reviewer from its members.')).toBeVisible();
         });
+
+        await applyStorage(page, {
+            configuration: { ...defaultConfiguration, defaultTab: 'projects' },
+            accountData: populatedAccountData,
+            globalError: null,
+            gitlabQueryCache: { key: 'quickProjects', data: populatedQuickProjects }
+        });
+        await captureThemes(page, 'popup-projects', async () => {
+            await expect(page.getByRole('link', { name: /git-notify/i })).toBeVisible();
+            await expect(page.getByRole('link', { name: /website/i })).toBeVisible();
+            await expect(page.getByText('Favorites')).toBeVisible();
+            await expect(page.getByText('Worked on')).toBeVisible();
+        });
+    });
+
+    test('shows every nav tab with colored counters at the default width', async ({ openPopup }) => {
+        const page = await openPopup();
+        await applyStorage(page, {
+            configuration: defaultConfiguration,
+            accountData: populatedAccountData,
+            globalError: null
+        });
+        await expect(page.getByText('Fix the pipeline timeout')).toBeVisible();
+        await expectNavTabsVisible(page);
+        await expectNavCounterColor(page, 'To Review');
+        await expectNavCounterColor(page, 'Under Review');
+        await expectNavCounterColor(page, 'Drafts');
+        await expectNavCounterColor(page, 'Issues');
+        await expectNavCounterColor(page, 'To-Dos');
+        await captureThemes(page, 'popup-nav-tabs', async () => {
+            await expectNavTabsVisible(page);
+            await expectNavCounterColor(page, 'To-Dos');
+        });
+    });
+
+    test('keeps colored counters in the nav overflow menu', async ({ openPopup }) => {
+        const page = await openPopup();
+        await applyStorage(page, {
+            configuration: defaultConfiguration,
+            accountData: populatedAccountData,
+            globalError: null
+        });
+        await expect(page.getByText('Fix the pipeline timeout')).toBeVisible();
+
+        await captureThemes(
+            page,
+            'popup-nav-overflow',
+            async () => {
+                await expect(page.getByText('Fix the pipeline timeout')).toBeVisible();
+                await openNavOverflowMenu(page);
+                await expectNavCounterColor(page, 'To-Dos');
+                await expectNavCounterColor(page, 'Issues');
+                await expectNavCounterColor(page, 'Drafts');
+                await expect(visibleNavItem(page, 'Projects')).toBeVisible();
+                await expect(visibleNavItem(page, 'Pick')).toBeVisible();
+            },
+            { includeOverlay: true }
+        );
     });
 });
