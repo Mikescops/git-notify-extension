@@ -78,10 +78,10 @@ export const Pipelines = ({ focus, onBack }: Props): JSX.Element => {
                     standalone || onBack
                         ? null
                         : {
-                              label: 'Open in tab',
-                              icon: LinkExternalIcon,
-                              onClick: (event) => createNewTab(event, getPipelinesStandaloneUrl())
-                          }
+                            label: 'Open in tab',
+                            icon: LinkExternalIcon,
+                            onClick: (event) => createNewTab(event, getPipelinesStandaloneUrl())
+                        }
                 }
             />
             {error ? <ErrorFlash error={error} compact onDismiss={dismissError} /> : null}

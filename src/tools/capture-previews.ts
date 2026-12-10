@@ -413,15 +413,15 @@ const seedForScreen = (screen: ScreenDef) => {
         accountData: screen.emptyInbox
             ? emptyAccountData
             : screen.id === 'pipelines'
-              ? pipelineScreenshotAccountData
-              : populatedAccountData,
+                ? pipelineScreenshotAccountData
+                : populatedAccountData,
         globalError: null,
         gitlabQueryCache:
             screen.id === 'projects'
                 ? { key: 'quickProjects', data: populatedQuickProjects, accountUuids: [testAccount.uuid] }
                 : screen.id === 'pipelines'
-                  ? { key: 'pipelineSteps', data: populatedPipelineSteps, accountUuids: [testAccount.uuid] }
-                  : undefined
+                    ? { key: 'pipelineSteps', data: populatedPipelineSteps, accountUuids: [testAccount.uuid] }
+                    : undefined
     };
 };
 
