@@ -1,5 +1,7 @@
 import {
     defaultConfiguration,
+    denseAccountData,
+    denseQuickProjects,
     emptyAccountData,
     populatedAccountData,
     populatedQuickProjects,
@@ -12,7 +14,7 @@ import {
     openNavOverflowMenu,
     visibleNavItem
 } from './helpers/nav';
-import { captureThemes } from './helpers/screenshot';
+import { captureThemes, expectListScrolls, expectPopupTheme } from './helpers/screenshot';
 import { applyStorage } from './helpers/storage';
 
 test.describe('popup', () => {
@@ -64,7 +66,7 @@ test.describe('popup', () => {
             await page.getByRole('link', { name: /to review/i }).click();
             await expect(page.getByText('Fix the pipeline timeout')).toBeVisible();
             await page.getByRole('button', { name: 'Toggle description' }).first().click();
-            await expect(page.locator('.markdownContent li', { hasText: 'Updated @types/node' })).toBeVisible();
+            await expect(page.locator('.markdownContent li', { hasText: 'Cache node_modules' })).toBeVisible();
             await expect(page.locator('.markdownContent blockquote')).toBeVisible();
             await expect(page.locator('.markdownContent table')).toBeVisible();
         });
@@ -128,6 +130,7 @@ test.describe('popup', () => {
         await captureThemes(page, 'popup-nav-tabs', async () => {
             await expectNavTabsVisible(page);
             await expectNavCounterColor(page, 'To-Dos');
+            await expectNavCounterColor(page, 'Drafts');
         });
     });
 
@@ -154,5 +157,69 @@ test.describe('popup', () => {
             },
             { includeOverlay: true }
         );
+    });
+
+    test('dense inbox scrolls in light and dark', async ({ openPopup }) => {
+        const page = await openPopup();
+        await applyStorage(page, {
+            configuration: defaultConfiguration,
+            accountData: denseAccountData,
+            globalError: null,
+            gitlabQueryCache: { key: 'quickProjects', data: denseQuickProjects }
+        });
+
+        const navCounter = (label: string) =>
+            visibleNavItem(page, label).locator('[data-component="counter"]');
+
+        const expectDenseCounts = async () => {
+            await expect(navCounter('To Review')).toContainText('16');
+            await expect(navCounter('Under Review')).toContainText('10 / 10');
+            await expect(navCounter('Drafts')).toContainText('8');
+            await expect(navCounter('Issues')).toContainText('12');
+            await expect(navCounter('To-Dos')).toContainText('18');
+        };
+
+        await expect(page.getByRole('link', { name: 'Fix the pipeline timeout' })).toBeVisible();
+        await expectDenseCounts();
+
+        await captureThemes(page, 'popup-dense-reviews', async () => {
+            await expect(page.getByRole('link', { name: 'Fix the pipeline timeout' })).toBeVisible();
+            await expect(page.locator('.mrItem')).toHaveCount(16);
+            await expectDenseCounts();
+            await expectPopupTheme(page);
+            await expectListScrolls(page);
+        });
+
+        await captureThemes(page, 'popup-dense-issues', async () => {
+            await page.getByRole('link', { name: /issues/i }).click();
+            await expect(page.getByRole('link', { name: 'Broken login form' })).toBeVisible();
+            await expect(page.locator('.mrItem')).toHaveCount(12);
+            await expectPopupTheme(page);
+            await expectListScrolls(page);
+        });
+
+        await captureThemes(page, 'popup-dense-todos', async () => {
+            await page.getByRole('link', { name: /to-dos/i }).click();
+            await expect(page.getByText('Cannot be merged').first()).toBeVisible();
+            await expect(page.locator('.todoItem')).toHaveCount(18);
+            await expectPopupTheme(page);
+            await expectListScrolls(page);
+        });
+
+        await applyStorage(page, {
+            configuration: { ...defaultConfiguration, defaultTab: 'projects' },
+            accountData: denseAccountData,
+            globalError: null,
+            gitlabQueryCache: { key: 'quickProjects', data: denseQuickProjects }
+        });
+        await captureThemes(page, 'popup-dense-projects', async () => {
+            await expect(page.getByRole('link', { name: /git-notify/i })).toBeVisible();
+            await expect(page.getByRole('link', { name: /playground/i })).toBeVisible();
+            await expect(page.locator('.mrItem')).toHaveCount(20);
+            await expect(page.getByText('Favorites')).toBeVisible();
+            await expect(page.getByText('Worked on')).toBeVisible();
+            await expectPopupTheme(page);
+            await expectListScrolls(page);
+        });
     });
 });

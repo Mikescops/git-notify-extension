@@ -8,6 +8,11 @@ export const NAV_COUNTER_COLORS = {
     'To-Dos': 'rgb(31, 120, 209)'
 } as const;
 
+const DARK_NAV_COUNTER_COLORS = {
+    ...NAV_COUNTER_COLORS,
+    Drafts: 'rgb(108, 117, 125)'
+} as const;
+
 const NARROW_POPUP_CSS = '.container { width: 380px !important; }';
 
 export const visibleNavItem = (page: Page, label: string): Locator =>
@@ -25,7 +30,9 @@ export const expectNavTabsVisible = async (page: Page): Promise<void> => {
 };
 
 export const expectNavCounterColor = async (page: Page, label: keyof typeof NAV_COUNTER_COLORS): Promise<void> => {
-    await expect(visibleNavCounter(page, label)).toHaveCSS('background-color', NAV_COUNTER_COLORS[label]);
+    const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+    const colors = dark ? DARK_NAV_COUNTER_COLORS : NAV_COUNTER_COLORS;
+    await expect(visibleNavCounter(page, label)).toHaveCSS('background-color', colors[label]);
     await expect(visibleNavCounter(page, label)).toHaveCSS('color', 'rgb(255, 255, 255)');
 };
 

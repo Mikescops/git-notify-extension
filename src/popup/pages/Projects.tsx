@@ -145,7 +145,7 @@ export const Projects = (): JSX.Element => {
                     </p>
                 </div>
             ) : (
-                <ActionList className="mrList" role="list">
+                <ActionList className="mrList" role="list" variant="full">
                     {renderSection('Favorites', favorites)}
                     {renderSection('Worked on', workedOn)}
                 </ActionList>

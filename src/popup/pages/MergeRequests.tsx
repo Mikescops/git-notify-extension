@@ -15,7 +15,7 @@ export const MergeRequests = (props: Props): JSX.Element => {
     }
 
     return (
-        <ActionList className={'mrList'} role="list">
+        <ActionList className={'mrList'} role="list" variant="full">
             {mergeRequests.map((mr: MergeRequestsDetails) => (
                 <MergeRequestItem mr={mr} key={mr.id} />
             ))}

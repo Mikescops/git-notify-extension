@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
 const SCREENSHOT_DIR = path.join(process.cwd(), 'test-results', 'screenshots');
 
@@ -51,4 +51,30 @@ export const captureThemes = async (
     await capture(page, `${name}-dark`, options);
 
     await page.emulateMedia({ colorScheme: 'light' });
+};
+
+const containerLuminance = async (page: Page): Promise<number> =>
+    page.locator('.container, .optionsPage').first().evaluate((el) => {
+        const [r, g, b] = getComputedStyle(el).backgroundColor.match(/\d+/g)!.map(Number);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    });
+
+export const expectPopupTheme = async (page: Page): Promise<void> => {
+    const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+    const luminance = await containerLuminance(page);
+    if (dark) {
+        expect(luminance).toBeLessThan(0.35);
+        return;
+    }
+    expect(luminance).toBeGreaterThan(0.8);
+};
+
+export const expectListScrolls = async (page: Page): Promise<void> => {
+    const list = page.locator('.mrList');
+    await expect(list).toBeVisible();
+    const { scrollHeight, clientHeight } = await list.evaluate((el) => ({
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight
+    }));
+    expect(scrollHeight).toBeGreaterThan(clientHeight);
 };
