@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GitLabTokenNotSet } from '../common/errors';
-import { resetBrowserMocks, sendMessage } from '../test/browser';
+import { emitRuntimeMessage, resetBrowserMocks, sendMessage } from '../test/browser';
 import { ACCOUNT_UUID, testAccount, testIssue, testMergeRequest, testTodo } from '../test/fixtures';
 import { resetStorage, seedAccountData, seedConfiguration, seedGlobalError } from '../test/storage';
 import { App } from './App';
@@ -94,5 +94,23 @@ describe('Popup App', () => {
         await user.click(screen.getByRole('button', { name: /refresh/i }));
 
         expect(sendMessage).toHaveBeenCalledWith({ type: 'getLatestDataFromGitLab' });
+    });
+
+    it('reloads stored data when GitLab data is updated', async () => {
+        await seedSuccessfulPopup();
+        render(<App />);
+        expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
+
+        await seedAccountData(ACCOUNT_UUID, {
+            mrReceived: [{ ...testMergeRequest, title: 'Newly polled MR' }],
+            mrToReview: 1
+        });
+
+        sendMessage.mockClear();
+        emitRuntimeMessage({ type: 'gitlabDataUpdated' });
+
+        expect(await screen.findByText('Newly polled MR')).toBeInTheDocument();
+        expect(sendMessage).toHaveBeenCalledWith({ type: 'ping' });
+        expect(sendMessage).not.toHaveBeenCalledWith({ type: 'getLatestDataFromGitLab' });
     });
 });

@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { ThemeProvider, BaseStyles } from '@primer/react';
+import * as browser from 'webextension-polyfill';
 import { Nav } from './components/Nav';
 import { Content } from './components/Content';
 import { Footer } from './components/Footer';
@@ -75,6 +76,19 @@ export const App = () => {
     // call fetch data and apply settings at component mount
     useEffect(() => fetchData(), [fetchData]);
     useEffect(() => applySettings(), [applySettings]);
+
+    useEffect(() => {
+        const handleMessage = (message: { type?: string }) => {
+            if (message.type === 'gitlabDataUpdated') {
+                fetchData();
+            }
+        };
+
+        browser.runtime.onMessage.addListener(handleMessage);
+        return () => {
+            browser.runtime.onMessage.removeListener(handleMessage);
+        };
+    }, [fetchData]);
 
     // prevent details element from closing when clicking on summary
     useEffect(() => {
