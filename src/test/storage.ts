@@ -9,6 +9,7 @@ const defaultConfiguration: Configuration = {
     defaultTab: 'to_review',
     accounts: [testAccount],
     alertBadgeCounters: [0],
+    sumAlertBadgeCounters: false,
     refreshRate: 60
 };
 

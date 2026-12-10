@@ -4,6 +4,7 @@ export const config = {
     mode: 'production',
     defaultTab: 'to_review',
     alertBadgeCounters: [0],
+    sumAlertBadgeCounters: false,
     accounts: [
         /* {
             uuid: globalThis.crypto.randomUUID(),

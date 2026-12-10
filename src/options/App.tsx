@@ -18,7 +18,14 @@ import { AccountConfiguration } from './components/Account';
 import { TooltipTrigger } from '../common/components/TooltipTrigger';
 import { getConfiguration, updateConfiguration, defaultEmptyAccount, clearAccountStorage } from '../common/storage';
 
-const getSettings = getConfiguration(['accounts', 'refreshRate', 'defaultTab', 'alertBadgeCounters', 'mode']);
+const getSettings = getConfiguration([
+    'accounts',
+    'refreshRate',
+    'defaultTab',
+    'alertBadgeCounters',
+    'sumAlertBadgeCounters',
+    'mode'
+]);
 
 export const App = () => {
     const [configuration, setConfiguration] = useState<Configuration>();
@@ -111,7 +118,8 @@ export const App = () => {
                                 updateConfigurationInMemory({
                                     alertBadgeCounters: selected
                                         .map((value) => parseInt(value, 10))
-                                        .filter((value) => !Number.isNaN(value))
+                                        .filter((value) => !Number.isNaN(value)),
+                                    sumAlertBadgeCounters: selected.includes('sum')
                                 });
                             }}
                         >
@@ -119,7 +127,10 @@ export const App = () => {
                                 Alert badge counters{' '}
                                 <Tooltip
                                     type="label"
-                                    text="You can select multiple counters but display might be too small."
+                                    text={
+                                        'You can select multiple counters but display might be too small. ' +
+                                        'Enable Sum into one number to show a total instead (0⋅4⋅2 becomes 6).'
+                                    }
                                 >
                                     <TooltipTrigger>
                                         <InfoIcon size={15} className="infoIcon" />
@@ -153,6 +164,13 @@ export const App = () => {
                                     checked={selectedCounters.has(3)}
                                 />
                                 <FormControl.Label>To-Do List</FormControl.Label>
+                            </FormControl>
+                            <FormControl className="sumBadgeOption">
+                                <Checkbox
+                                    value="sum"
+                                    checked={Boolean(configuration?.sumAlertBadgeCounters)}
+                                />
+                                <FormControl.Label>Sum into one number</FormControl.Label>
                             </FormControl>
                         </CheckboxGroup>
                     </div>

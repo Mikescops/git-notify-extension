@@ -441,6 +441,7 @@ export const defaultConfiguration = {
     defaultTab: 'to_review',
     accounts: [testAccount],
     alertBadgeCounters: [0],
+    sumAlertBadgeCounters: false,
     refreshRate: 60
 };
 

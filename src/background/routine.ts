@@ -1,4 +1,5 @@
 import { FailFetchSettings, GitLabNoAccount } from '../common/errors';
+import { formatBadgeText } from '../common/utils/formatBadgeText';
 import { setBadge } from '../common/utils/setBadge';
 import { getLatestDataFromGitLab } from './endpoints/getLatestDataFromGitLab';
 import { getOrCreateAccountStorage, getConfiguration, serializeError, StoredError } from '../common/storage/index.js';
@@ -21,7 +22,7 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
 
     const { accountUuids } = params;
 
-    const settings = await getConfiguration(['accounts', 'alertBadgeCounters']);
+    const settings = await getConfiguration(['accounts', 'alertBadgeCounters', 'sumAlertBadgeCounters']);
 
     if (!settings) {
         throw new FailFetchSettings();
@@ -87,7 +88,7 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
 
     /** Update alert badge */
     const alertBadgeCounters = (settings.alertBadgeCounters ?? []).map(Number);
-    const badgeText = [];
+    const badgeText: number[] = [];
     let badgeColor = '#000000';
 
     if (alertBadgeCounters.includes(0) && (mrToReview > 0 || alertBadgeCounters.length > 1)) {
@@ -107,7 +108,7 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
         badgeColor = '#1f78d1'; // blue
     }
 
-    await setBadge(badgeText.length > 0 ? badgeText.join('⋅') : '', badgeColor);
+    await setBadge(formatBadgeText(badgeText, Boolean(settings.sumAlertBadgeCounters)), badgeColor);
 
     return {
         collectedErrors: result

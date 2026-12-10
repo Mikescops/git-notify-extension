@@ -38,6 +38,7 @@ export interface Configuration {
     defaultTab: TabId;
     accounts: Account[];
     alertBadgeCounters: number[];
+    sumAlertBadgeCounters: boolean;
     refreshRate: number;
 }
 
