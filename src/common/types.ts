@@ -56,6 +56,7 @@ export interface Configuration {
     alertBadgeCounters: number[];
     sumAlertBadgeCounters: boolean;
     refreshRate: number;
+    hiddenTabs: TabId[];
 }
 
 export interface Account {

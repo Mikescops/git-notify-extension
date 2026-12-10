@@ -1,6 +1,7 @@
 import * as browser from 'webextension-polyfill';
 import localforage from 'localforage';
 import { Account, Configuration, TabId } from '../types';
+import { TAB_IDS } from '../tabs';
 import { logger } from '../logger';
 
 const LEGACY_KEYS = [
@@ -29,16 +30,8 @@ export const mapLegacyDefaultTab = (value: unknown): TabId | undefined => {
         };
         return legacyMapping[value] ?? 'to_review';
     }
-    if (
-        value === 'to_review' ||
-        value === 'under_review' ||
-        value === 'issues' ||
-        value === 'todo_list' ||
-        value === 'pick' ||
-        value === 'drafts' ||
-        value === 'projects'
-    ) {
-        return value;
+    if (typeof value === 'string' && TAB_IDS.includes(value as TabId)) {
+        return value as TabId;
     }
     return undefined;
 };

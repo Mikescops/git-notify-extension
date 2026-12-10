@@ -6,6 +6,7 @@ import { Content } from './components/Content';
 import { Footer } from './components/Footer';
 import { getMergeRequestList, MergeRequestSendMessageReply } from './utils/mergeRequestDownloader';
 import { pingBackend } from './utils/ping';
+import { resolveVisibleTab } from '../common/tabs';
 import { TabId } from '../common/types';
 import { AppStatus } from './types';
 import { GlobalError } from '../common/errors';
@@ -40,13 +41,15 @@ export const App = () => {
     });
 
     const [currentTab, setCurrentTab] = useState<TabId>(readStoredDefaultTab);
+    const [hiddenTabs, setHiddenTabs] = useState<TabId[]>([]);
     const [gitlabAddress, setGitlabAddress] = useState('');
 
     const applySettings = useCallback(() => {
-        const getSettings = getConfiguration(['defaultTab', 'accounts']);
+        const getSettings = getConfiguration(['defaultTab', 'accounts', 'hiddenTabs']);
         getSettings.then((settings) => {
-            const defaultTab = settings.defaultTab ?? 'to_review';
+            const defaultTab = resolveVisibleTab(settings.hiddenTabs, settings.defaultTab ?? 'to_review');
             setCurrentTab(defaultTab);
+            setHiddenTabs(settings.hiddenTabs ?? []);
             try {
                 localStorage.setItem(DEFAULT_TAB_STORAGE_KEY, defaultTab);
             } catch {
@@ -135,7 +138,12 @@ export const App = () => {
         <ThemeProvider colorMode="auto">
             <BaseStyles>
                 <div className={'container'}>
-                    <Nav currentTab={currentTab} setCurrentTab={setCurrentTab} mrData={mrData} />
+                    <Nav
+                        currentTab={currentTab}
+                        setCurrentTab={setCurrentTab}
+                        mrData={mrData}
+                        hiddenTabs={hiddenTabs}
+                    />
                     <Content appStatus={appStatus} mrData={mrData} currentTab={currentTab} error={error} />
                     <Footer
                         currentTab={currentTab}

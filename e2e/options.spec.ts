@@ -6,7 +6,7 @@ import { applyStorage } from './helpers/storage';
 test.describe('options', () => {
     test('seeded account and add account', async ({ openOptions }) => {
         const page = await openOptions();
-        await expect(page.getByRole('heading', { name: 'Main Settings' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
 
         await applyStorage(page, {
             configuration: defaultConfiguration,

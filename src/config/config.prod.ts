@@ -15,5 +15,6 @@ export const config = {
             projectDirectoryPrefix: ''
         } */
     ],
-    refreshRate: 60
+    refreshRate: 60,
+    hiddenTabs: []
 } satisfies Configuration;

@@ -135,4 +135,43 @@ describe('Popup App', () => {
         expect(sendMessage).toHaveBeenCalledWith({ type: 'ping' });
         expect(sendMessage).not.toHaveBeenCalledWith({ type: 'getLatestDataFromGitLab' });
     });
+
+    it('hides configured tabs from the nav', async () => {
+        await seedConfiguration({
+            accounts: [testAccount],
+            defaultTab: 'to_review',
+            hiddenTabs: ['pick', 'projects']
+        });
+        await seedAccountData(ACCOUNT_UUID, {
+            mrReceived: [testMergeRequest],
+            mrToReview: 1
+        });
+        await seedGlobalError(null);
+
+        render(<App />);
+
+        expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /to review/i })).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Pick' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Projects' })).not.toBeInTheDocument();
+    });
+
+    it('opens the first visible tab when the default tab is hidden', async () => {
+        await seedConfiguration({
+            accounts: [testAccount],
+            defaultTab: 'projects',
+            hiddenTabs: ['projects']
+        });
+        await seedAccountData(ACCOUNT_UUID, {
+            mrReceived: [testMergeRequest],
+            mrToReview: 1
+        });
+        await seedGlobalError(null);
+
+        render(<App />);
+
+        expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: /search projects/i })).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /to review/i })).toHaveAttribute('aria-current', 'page');
+    });
 });

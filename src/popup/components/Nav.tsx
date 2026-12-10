@@ -2,59 +2,48 @@ import React from 'react';
 import { UnderlineNav } from '@primer/react';
 import { CodeOfConductIcon, Icon, RepoIcon } from '@primer/octicons-react';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
+import { TABS } from '../../common/tabs';
 import { TabId } from '../../common/types';
 
 interface Props {
     currentTab: TabId;
     setCurrentTab: React.Dispatch<React.SetStateAction<TabId>>;
     mrData: MergeRequestSendMessageReply;
+    hiddenTabs?: TabId[];
 }
 
+const NAV_EXTRAS: Record<TabId, { color: string; icon?: Icon; iconOnly?: boolean }> = {
+    to_review: { color: '220, 53, 69' },
+    under_review: { color: '40, 167, 69' },
+    drafts: { color: '72, 72, 72' },
+    issues: { color: '253, 126, 20' },
+    todo_list: { color: '31, 120, 209' },
+    projects: { color: '88, 166, 255', icon: RepoIcon, iconOnly: true },
+    pick: { color: '200, 200, 200', icon: CodeOfConductIcon, iconOnly: true }
+};
+
 export const Nav = (props: Props) => {
-    const { currentTab, setCurrentTab, mrData } = props;
+    const { currentTab, setCurrentTab, mrData, hiddenTabs = [] } = props;
 
     const mrDataReviewRatio =
         mrData?.mrReviewed || mrData?.mrGiven ? `${mrData.mrReviewed} / ${mrData.mrGiven.length}` : undefined;
     const issuesCount = mrData?.issues ? mrData.issues.length : 0;
+    const hidden = new Set(hiddenTabs);
 
-    interface NavItem {
-        label: string;
-        navigation: TabId;
-        color: string;
-        counter?: string | number;
-        icon?: Icon;
-        iconOnly?: boolean;
-    }
+    const counters: Partial<Record<TabId, string | number>> = {
+        to_review: mrData?.mrToReview,
+        under_review: mrDataReviewRatio,
+        drafts: mrData?.myDrafts?.length,
+        issues: issuesCount,
+        todo_list: mrData?.todos?.length
+    };
 
-    const items: NavItem[] = [
-        {
-            label: 'To Review',
-            navigation: 'to_review',
-            color: '220, 53, 69',
-            counter: mrData?.mrToReview
-        },
-        {
-            label: 'Under Review',
-            navigation: 'under_review',
-            color: '40, 167, 69',
-            counter: mrDataReviewRatio
-        },
-        {
-            label: 'Drafts',
-            navigation: 'drafts',
-            color: '72, 72, 72',
-            counter: mrData?.myDrafts?.length
-        },
-        { label: 'Issues', navigation: 'issues', color: '253, 126, 20', counter: issuesCount },
-        {
-            label: 'To-Dos',
-            navigation: 'todo_list',
-            color: '31, 120, 209',
-            counter: mrData?.todos?.length
-        },
-        { label: 'Projects', navigation: 'projects', color: '88, 166, 255', icon: RepoIcon, iconOnly: true },
-        { label: 'Pick', navigation: 'pick', color: '200, 200, 200', icon: CodeOfConductIcon, iconOnly: true }
-    ];
+    const items = TABS.filter((tab) => !hidden.has(tab.id)).map((tab) => ({
+        label: tab.label,
+        navigation: tab.id,
+        ...NAV_EXTRAS[tab.id],
+        counter: counters[tab.id]
+    }));
 
     return (
         <UnderlineNav aria-label="Main" loadingCounters={!mrData} variant="flush" hideIconsBreakpoint={null}>

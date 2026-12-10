@@ -11,7 +11,8 @@ const defaultConfiguration: Configuration = {
     accounts: [testAccount],
     alertBadgeCounters: [0],
     sumAlertBadgeCounters: false,
-    refreshRate: 60
+    refreshRate: 60,
+    hiddenTabs: []
 };
 
 export const seedConfiguration = async (partial: Partial<Configuration> = {}): Promise<void> => {

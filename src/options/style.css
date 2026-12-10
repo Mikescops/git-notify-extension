@@ -7,10 +7,33 @@ body {
 
 .optionsPage {
     display: grid;
-    width: 500px;
-    padding: 8px 24px 8px 16px;
+    width: 960px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 16px 24px 24px 16px;
     background: var(--bgColor-default);
-    gap: 4px;
+    gap: 16px;
+}
+
+.optionsPage h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.settingsGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.settingsSection {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+}
+
+.settingsSectionFull {
+    grid-column: 1 / -1;
 }
 
 .settingsCard {
@@ -30,6 +53,18 @@ body {
     box-sizing: border-box;
 }
 
+.checkboxGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+}
+
+.tabsCheckboxGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px 16px;
+}
+
 .sumBadgeOption {
     padding-top: 8px;
     border-top: 1px solid var(--borderColor-default);
@@ -37,10 +72,15 @@ body {
 
 .accountCard {
     display: grid;
+    grid-template-columns: 1fr 1fr;
     border: 1px solid var(--borderColor-default);
     padding: 16px;
     border-radius: 6px;
     gap: 16px;
+}
+
+.accountCardWide {
+    grid-column: 1 / -1;
 }
 
 .accountUuid {
@@ -65,4 +105,12 @@ body {
     display: inline-flex;
     align-items: center;
     vertical-align: text-bottom;
+}
+
+@media (max-width: 700px) {
+    .settingsGrid,
+    .accountCard,
+    .checkboxGrid {
+        grid-template-columns: 1fr;
+    }
 }
