@@ -4,7 +4,7 @@
  * Chrome: screenshots 01–05 (1280×800), small 440×280, marquee 1400×560
  * Edge:   screenshots 01–06 (1280×800), small 440×280, large 1400×560, logo 300×300
  * Firefox: screenshots 01–05 (1280×800) — AMO has no promo tiles
- * README: gallery.png and gallery-dark.png masonry collages
+ * README: gallery.png (light, 6 screens) and gallery-dark.png (4 screens)
  *
  * PNG 24-bit, no alpha. Run: pnpm run store:promo
  */
@@ -205,8 +205,10 @@ ${pageCss}
       <img class="ghost" src="${ghostUri}" alt="">
       <h1 class="title">Git Notify</h1>
       <p class="tagline">GitLab <span class="keyword">reviews</span>,
-        <span class="keyword">issues</span>, and
-        <span class="keyword">to-dos</span> in your toolbar.</p>
+        <span class="keyword">issues</span>,
+        <span class="keyword">to-dos</span>,
+        <span class="keyword">pipelines</span>, and
+        <span class="keyword">projects</span> in your toolbar.</p>
     </div>
     <div class="stage">
       <img class="shot" src="${image}" alt="">
@@ -215,30 +217,36 @@ ${pageCss}
 </body>
 </html>`;
 
-const GALLERY_PREVIEWS = [
-    'preview-todo.png',
-    'preview-reviews.png',
-    'preview-description.png',
-    'preview-issues.png',
-    'preview-projects.png',
-    'preview-under-review.png'
+const GALLERY_LIGHT: [string[], string[]] = [
+    ['preview-reviews.png', 'preview-todo.png', 'preview-projects.png'],
+    ['preview-pipelines.png', 'preview-issues.png', 'preview-description.png']
 ];
 
-const collageHtml = (theme: 'light' | 'dark'): string => {
+const GALLERY_DARK: [string[], string[]] = [
+    ['preview-reviews.png', 'preview-todo.png'],
+    ['preview-pipelines.png', 'preview-issues.png']
+];
+
+const collageHtml = (theme: 'light' | 'dark', columns: [string[], string[]]): string => {
     const dark = theme === 'dark';
     const title = dark
         ? 'The same inbox in <span class="keyword">dark</span> mode'
         : 'GitLab <span class="keyword">reviews</span>, ' +
-          '<span class="keyword">issues</span>, and <span class="keyword">to-dos</span>';
+          '<span class="keyword">issues</span>, <span class="keyword">to-dos</span>, ' +
+          '<span class="keyword">pipelines</span>, and ' +
+          '<span class="keyword">projects</span>';
     const keyword = dark
         ? 'linear-gradient(105deg, #38bdf8 0%, #818cf8 52%, #c084fc 100%)'
         : 'linear-gradient(105deg, #0284c7 0%, #4f46e5 52%, #9333ea 100%)';
     const card = dark ? '#0d1117' : '#fff';
     const shadow = dark ? '0 12px 32px rgba(0, 0, 0, 0.38)' : '0 12px 32px rgba(15, 23, 42, 0.1)';
-    const tiles = GALLERY_PREVIEWS.map((file) => {
+    const tile = (file: string): string => {
         const src = shot(dark ? file.replace(/\.png$/, '-dark.png') : file);
         return `<div class="tile"><img class="shot" src="${src}" alt=""></div>`;
-    }).join('');
+    };
+    const columnMarkup = columns
+        .map((files) => `<div class="col">${files.map(tile).join('')}</div>`)
+        .join('');
 
     return `<!DOCTYPE html>
 <html>
@@ -250,7 +258,7 @@ html, body {
   margin: 0;
   width: 100%;
   height: auto;
-  overflow: visible;
+  overflow: hidden;
   font-family: ${FONT};
   color: ${dark ? '#f8fafc' : '#111827'};
   background: ${dark ? DARK_GRADIENT : LIGHT_GRADIENT};
@@ -279,20 +287,24 @@ html, body {
   color: transparent;
 }
 .collage {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
   width: 100%;
-  columns: 2;
-  column-gap: 20px;
-  column-fill: balance;
+}
+.col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 .tile {
-  break-inside: avoid;
-  margin: 0 0 20px;
   border-radius: 22px;
   overflow: hidden;
   background: ${card};
   box-shadow: ${shadow};
 }
-.tile:last-child { margin-bottom: 0; }
 .shot {
   display: block;
   width: 100%;
@@ -304,7 +316,7 @@ html, body {
   <div class="frame">
     <h1 class="title">${title}</h1>
     <div class="collage">
-      ${tiles}
+      ${columnMarkup}
     </div>
   </div>
 </body>
@@ -353,14 +365,21 @@ const render = async (
     });
     try {
         await page.setContent(html, { waitUntil: 'load' });
+        await page.evaluate(() => document.fonts.ready);
         await page.waitForFunction(() =>
             [...document.images].every((image) => image.complete && image.naturalWidth > 0)
         );
         if (fitContent) {
-            const contentHeight = await page.evaluate(() => Math.ceil(document.body.scrollHeight));
+            const frameHeight = async (): Promise<number> =>
+                page.evaluate(() => Math.ceil((document.querySelector('.frame') as HTMLElement).scrollHeight));
+            let contentHeight = await frameHeight();
             await page.setViewportSize({ width, height: contentHeight });
+            contentHeight = await frameHeight();
+            if (contentHeight !== page.viewportSize()?.height) {
+                await page.setViewportSize({ width, height: contentHeight });
+            }
         }
-        const jpeg = await page.screenshot({ type: 'jpeg', quality: 95, animations: 'disabled' });
+        const jpeg = await page.screenshot({ type: 'jpeg', quality: 95, animations: 'disabled', fullPage: false });
         flattenJpegToPng(jpeg, dest);
     } finally {
         await page.close();
@@ -409,6 +428,12 @@ const screenshots: Array<{ title: string; preview: string; file: string; layout:
         preview: 'preview-projects.png',
         file: '07-projects.png',
         layout: 'wide'
+    },
+    {
+        title: 'Follow your <span class="keyword">pipelines</span>',
+        preview: 'preview-pipelines.png',
+        file: '08-pipelines.png',
+        layout: 'wide'
     }
 ];
 
@@ -437,11 +462,11 @@ const screenshots: Array<{ title: string; preview: string; file: string; layout:
         console.log(`wrote ${path.relative(ROOT, logo)}`);
 
         const gallery = path.join(OUT, 'tiles', 'gallery.png');
-        await render(browser, collageHtml('light'), 1400, 1800, gallery, true);
+        await render(browser, collageHtml('light', GALLERY_LIGHT), 1400, 800, gallery, true);
         console.log(`wrote ${path.relative(ROOT, gallery)}`);
 
         const galleryDark = path.join(OUT, 'tiles', 'gallery-dark.png');
-        await render(browser, collageHtml('dark'), 1400, 1800, galleryDark, true);
+        await render(browser, collageHtml('dark', GALLERY_DARK), 1400, 800, galleryDark, true);
         console.log(`wrote ${path.relative(ROOT, galleryDark)}`);
     } finally {
         await browser.close();

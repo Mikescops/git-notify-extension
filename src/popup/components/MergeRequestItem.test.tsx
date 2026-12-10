@@ -1,12 +1,14 @@
 import { ThemeProvider, ActionList } from '@primer/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testAccount, testMergeRequest, testUser } from '../../test/fixtures';
+import { createTab, resetBrowserMocks } from '../../test/browser';
 import { resetStorage, seedConfiguration } from '../../test/storage';
 import { MergeRequestItem } from './MergeRequestItem';
 
 describe('MergeRequestItem', () => {
     beforeEach(async () => {
+        resetBrowserMocks();
         await resetStorage();
         await seedConfiguration({ accounts: [testAccount] });
     });
@@ -14,6 +16,7 @@ describe('MergeRequestItem', () => {
     afterEach(async () => {
         cleanup();
         await resetStorage();
+        resetBrowserMocks();
     });
 
     it('shows the merge request title and pipeline status', async () => {
@@ -28,6 +31,27 @@ describe('MergeRequestItem', () => {
         expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
         expect(screen.getByTitle('Pipeline succeeded')).toBeInTheDocument();
         expect(document.querySelector('.mrApproved')).toBeNull();
+    });
+
+    it('opens the in-app pipeline view from the status badge', async () => {
+        const onOpenPipeline = vi.fn();
+        render(
+            <ThemeProvider>
+                <ActionList role="list">
+                    <MergeRequestItem mr={testMergeRequest} onOpenPipeline={onOpenPipeline} />
+                </ActionList>
+            </ThemeProvider>
+        );
+
+        fireEvent.click(await screen.findByTitle('Pipeline succeeded'));
+
+        expect(onOpenPipeline).toHaveBeenCalledWith(
+            expect.objectContaining({
+                pipeline: expect.objectContaining({ id: 55, projectId: 1 }),
+                mergeRequest: expect.objectContaining({ title: 'Fix the pipeline timeout' })
+            })
+        );
+        expect(createTab).not.toHaveBeenCalled();
     });
 
     it('grays out merge requests the current user already approved', async () => {

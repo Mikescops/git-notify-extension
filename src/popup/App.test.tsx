@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GitLabTokenNotSet } from '../common/errors';
-import { emitRuntimeMessage, resetBrowserMocks, sendMessage } from '../test/browser';
+import { defaultSendMessage, emitRuntimeMessage, resetBrowserMocks, sendMessage } from '../test/browser';
 import { ACCOUNT_UUID, testAccount, testIssue, testMergeRequest, testTodo } from '../test/fixtures';
 import { resetStorage, seedAccountData, seedConfiguration, seedGlobalError } from '../test/storage';
 import { App } from './App';
@@ -30,6 +30,7 @@ describe('Popup App', () => {
     afterEach(async () => {
         cleanup();
         await resetStorage();
+        window.history.pushState({}, '', '/');
     });
 
     it('shows the Projects tab without waiting for merge request data', async () => {
@@ -49,6 +50,25 @@ describe('Popup App', () => {
 
         expect(await screen.findByRole('textbox', { name: /search projects/i })).toBeInTheDocument();
         expect(await screen.findByText('No starred or contributed projects')).toBeInTheDocument();
+    });
+
+    it('shows the Pipelines tab without waiting for merge request data', async () => {
+        sendMessage.mockImplementation((message) => {
+            if (message?.type === 'getPipelineSteps') {
+                return Promise.resolve([]);
+            }
+            return new Promise(() => undefined) as Promise<never>;
+        });
+        await seedConfiguration({
+            accounts: [testAccount],
+            defaultTab: 'pipelines'
+        });
+        await seedGlobalError(null);
+
+        render(<App />);
+
+        expect(await screen.findByText('No pipeline on the tracked merge requests')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /open in tab/i })).toBeInTheDocument();
     });
 
     it('shows a loading state while data is fetched', async () => {
@@ -71,9 +91,83 @@ describe('Popup App', () => {
         render(<App />);
         expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /to review/i })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Pipelines' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Projects' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Pick' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'To-Dos' })).toBeInTheDocument();
+    });
+
+    it('opens the pipelines tab from view=pipelines', async () => {
+        window.history.pushState({}, '', '/popup.html?view=pipelines');
+        await seedSuccessfulPopup();
+        render(<App />);
+        expect(await screen.findByText('No pipeline on the tracked merge requests')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Pipelines' })).toHaveAttribute('aria-current', 'page');
+        expect(document.querySelector('.containerStandalone')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /open in tab/i })).not.toBeInTheDocument();
+        window.history.pushState({}, '', '/');
+    });
+
+    it('opens a dedicated pipeline from the merge request badge', async () => {
+        sendMessage.mockImplementation(async (message) => {
+            if (message?.type === 'getPipelineSteps') {
+                return [
+                    {
+                        key: `${ACCOUNT_UUID}:55`,
+                        accountUuid: ACCOUNT_UUID,
+                        accountHost: 'gitlab.example.com',
+                        mergeRequest: {
+                            iid: 7,
+                            title: 'Fix the pipeline timeout',
+                            webUrl: testMergeRequest.web_url,
+                            reference: 'group/project!7'
+                        },
+                        pipeline: {
+                            id: 55,
+                            projectId: 1,
+                            status: 'success',
+                            ref: 'fix/timeout',
+                            webUrl: 'https://gitlab.example.com/group/project/-/pipelines/55',
+                            updatedAt: new Date().toISOString()
+                        },
+                        stages: [
+                            {
+                                name: 'test',
+                                steps: [
+                                    {
+                                        id: 101,
+                                        kind: 'job',
+                                        stage: 'test',
+                                        name: 'lint',
+                                        status: 'success',
+                                        webUrl: 'https://gitlab.example.com/group/project/-/jobs/101',
+                                        duration: 12,
+                                        allowFailure: false,
+                                        failureReason: null
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ];
+            }
+            return defaultSendMessage(message);
+        });
+        await seedSuccessfulPopup();
+        const user = userEvent.setup();
+        render(<App />);
+
+        expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
+        await user.click(screen.getByTitle('Pipeline succeeded'));
+
+        expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument();
+        expect(screen.getByText('lint')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /open in tab/i })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Back' }));
+        expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+        expect(screen.getByText('Fix the pipeline timeout')).toBeInTheDocument();
+        expect(screen.queryByText('lint')).not.toBeInTheDocument();
     });
 
     it('switches to Issues and To-Do tabs', async () => {

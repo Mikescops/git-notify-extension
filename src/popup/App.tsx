@@ -6,18 +6,28 @@ import { Content } from './components/Content';
 import { Footer } from './components/Footer';
 import { getMergeRequestList, MergeRequestSendMessageReply } from './utils/mergeRequestDownloader';
 import { pingBackend } from './utils/ping';
-import { resolveVisibleTab } from '../common/tabs';
-import { TabId } from '../common/types';
+import { isTabId, resolveVisibleTab } from '../common/tabs';
+import { PipelineProgressRow, TabId } from '../common/types';
 import { AppStatus } from './types';
 import { GlobalError } from '../common/errors';
 import { getConfiguration, mapLegacyDefaultTab, setCurrentAccountUuids } from '../common/storage';
+import { readForcedTabFromUrl } from './utils/createNewTab';
 
 import './style.css';
 import './components/style.css';
 
 const DEFAULT_TAB_STORAGE_KEY = 'gitNotify:defaultTab';
 
+const forcedTabFromUrl = (): TabId | undefined => {
+    const view = readForcedTabFromUrl();
+    return view && isTabId(view) ? view : undefined;
+};
+
 const readStoredDefaultTab = (): TabId => {
+    const forced = forcedTabFromUrl();
+    if (forced) {
+        return forced;
+    }
     try {
         return mapLegacyDefaultTab(localStorage.getItem(DEFAULT_TAB_STORAGE_KEY)) ?? 'to_review';
     } catch {
@@ -43,15 +53,23 @@ export const App = () => {
     const [currentTab, setCurrentTab] = useState<TabId>(readStoredDefaultTab);
     const [hiddenTabs, setHiddenTabs] = useState<TabId[]>([]);
     const [gitlabAddress, setGitlabAddress] = useState('');
+    const [pipelineFocus, setPipelineFocus] = useState<PipelineProgressRow | null>(null);
+    const standalonePipelines = forcedTabFromUrl() === 'pipelines';
+
+    const selectTab = useCallback((tab: TabId) => {
+        setPipelineFocus(null);
+        setCurrentTab(tab);
+    }, []);
 
     const applySettings = useCallback(() => {
         const getSettings = getConfiguration(['defaultTab', 'accounts', 'hiddenTabs']);
         getSettings.then((settings) => {
-            const defaultTab = resolveVisibleTab(settings.hiddenTabs, settings.defaultTab ?? 'to_review');
-            setCurrentTab(defaultTab);
+            const forcedTab = forcedTabFromUrl();
+            const configuredDefault = resolveVisibleTab(settings.hiddenTabs, settings.defaultTab ?? 'to_review');
+            setCurrentTab(resolveVisibleTab(settings.hiddenTabs, forcedTab ?? configuredDefault));
             setHiddenTabs(settings.hiddenTabs ?? []);
             try {
-                localStorage.setItem(DEFAULT_TAB_STORAGE_KEY, defaultTab);
+                localStorage.setItem(DEFAULT_TAB_STORAGE_KEY, configuredDefault);
             } catch {
                 // Ignore private-mode failures.
             }
@@ -137,14 +155,22 @@ export const App = () => {
     return (
         <ThemeProvider colorMode="auto">
             <BaseStyles>
-                <div className={'container'}>
+                <div className={standalonePipelines ? 'container containerStandalone' : 'container'}>
                     <Nav
                         currentTab={currentTab}
-                        setCurrentTab={setCurrentTab}
+                        setCurrentTab={selectTab}
                         mrData={mrData}
                         hiddenTabs={hiddenTabs}
                     />
-                    <Content appStatus={appStatus} mrData={mrData} currentTab={currentTab} error={error} />
+                    <Content
+                        appStatus={appStatus}
+                        mrData={mrData}
+                        currentTab={currentTab}
+                        error={error}
+                        pipelineFocus={pipelineFocus}
+                        onOpenPipeline={setPipelineFocus}
+                        onClosePipeline={() => setPipelineFocus(null)}
+                    />
                     <Footer
                         currentTab={currentTab}
                         mrData={mrData}

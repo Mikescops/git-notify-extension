@@ -1,10 +1,11 @@
 import { useCallback, useState, type JSX } from 'react';
-import { Button, ActionList } from '@primer/react';
+import { ActionList } from '@primer/react';
 import { CheckIcon } from '@primer/octicons-react';
 import * as browser from 'webextension-polyfill';
 import { TodoItem } from '../components/TodoItem';
 import { EmptyItems } from '../components/EmptyItems';
 import { ErrorFlash } from '../components/ErrorFlash';
+import { SubNav } from '../components/SubNav';
 import { TodoWithAccount } from '../../common/types';
 
 interface Props {
@@ -39,12 +40,15 @@ export const Todos = (props: Props): JSX.Element => {
     return (
         <>
             {todosLength > 1 && todosVisibility ? (
-                <div className={'subNav'}>
-                    <p className={'subNavText'}>{todosLength} tasks to complete</p>
-                    <Button onClick={setAllTodosAsDone} variant="default" disabled={pending}>
-                        <CheckIcon /> Mark all as done
-                    </Button>
-                </div>
+                <SubNav
+                    title={`${todosLength} tasks to complete`}
+                    action={{
+                        label: 'Mark all as done',
+                        icon: CheckIcon,
+                        onClick: setAllTodosAsDone,
+                        disabled: pending
+                    }}
+                />
             ) : null}
             {error ? <ErrorFlash error={error} compact onDismiss={() => setError(undefined)} /> : null}
             <ActionList className={'mrList'} role="list" variant="full">

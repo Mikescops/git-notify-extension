@@ -39,6 +39,7 @@ describe('Options App', () => {
             expect(select).toHaveValue('projects');
         });
         expect(screen.getByRole('option', { name: 'Projects' })).toBeInTheDocument();
+        expect(screen.getByRole('option', { name: 'Pipelines' })).toBeInTheDocument();
         expect(screen.getByRole('option', { name: 'Pick' })).toBeInTheDocument();
     });
 
@@ -138,7 +139,7 @@ describe('Options App', () => {
     it('keeps the last visible tab checked', async () => {
         await seedConfiguration({
             accounts: [],
-            hiddenTabs: ['under_review', 'drafts', 'issues', 'todo_list', 'projects', 'pick']
+            hiddenTabs: ['under_review', 'drafts', 'pipelines', 'issues', 'todo_list', 'projects', 'pick']
         });
         const { App } = await import('./App');
         render(<App />);

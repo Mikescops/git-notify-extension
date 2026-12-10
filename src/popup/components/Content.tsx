@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorKeys, TabId } from '../../common/types';
+import { ErrorKeys, PipelineProgressRow, TabId } from '../../common/types';
 import { AppStatus } from '../types';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
 
 import { PickReviewer } from '../pages/PickReviewer';
+import { Pipelines } from '../pages/Pipelines';
 import { Projects } from '../pages/Projects';
 import { Todos } from '../pages/Todos';
 import { Issues } from '../pages/Issues';
@@ -19,14 +20,18 @@ interface Props {
     mrData: MergeRequestSendMessageReply;
     currentTab: TabId;
     error?: GlobalError;
+    pipelineFocus?: PipelineProgressRow | null;
+    onOpenPipeline?: (pipeline: PipelineProgressRow) => void;
+    onClosePipeline?: () => void;
 }
 
 export const Content = (props: Props) => {
-    const { appStatus, mrData, currentTab, error } = props;
+    const { appStatus, mrData, currentTab, error, pipelineFocus, onOpenPipeline, onClosePipeline } =
+        props;
 
     const [draftInToReviewTab, setDraftInToReviewTab] = useState<boolean>(true);
 
-    const mapTabToErrorKey: Record<Exclude<TabId, 'pick' | 'projects'>, ErrorKeys> = {
+    const mapTabToErrorKey: Record<Exclude<TabId, 'pick' | 'projects' | 'pipelines'>, ErrorKeys> = {
         to_review: 'mrReceived',
         under_review: 'mrGiven',
         drafts: 'myDrafts',
@@ -37,12 +42,13 @@ export const Content = (props: Props) => {
     const currentTabHasError =
         currentTab !== 'pick' &&
         currentTab !== 'projects' &&
+        currentTab !== 'pipelines' &&
         mrData.errors.some(
             (accountError) => accountError.errors[mapTabToErrorKey[currentTab]] || accountError.errors.general
         );
 
     const displayErrorsForCurrentTab = () => {
-        if (currentTab === 'pick' || currentTab === 'projects') {
+        if (currentTab === 'pick' || currentTab === 'projects' || currentTab === 'pipelines') {
             return;
         }
 
@@ -83,8 +89,16 @@ export const Content = (props: Props) => {
         return <Onboarding />;
     }
 
+    if (pipelineFocus) {
+        return <Pipelines focus={pipelineFocus} onBack={onClosePipeline} />;
+    }
+
     if (currentTab === 'projects') {
         return <Projects />;
+    }
+
+    if (currentTab === 'pipelines') {
+        return <Pipelines />;
     }
 
     if (appStatus === 'loading' || appStatus === 'idle') {
@@ -133,7 +147,7 @@ export const Content = (props: Props) => {
         <>
             {displayErrorsForCurrentTab()}
             {(mergeRequestsToDisplay.length > 0 || !currentTabHasError) && (
-                <MergeRequests mergeRequests={mergeRequestsToDisplay} />
+                <MergeRequests mergeRequests={mergeRequestsToDisplay} onOpenPipeline={onOpenPipeline} />
             )}
         </>
     );

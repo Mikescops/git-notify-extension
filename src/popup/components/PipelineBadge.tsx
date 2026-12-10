@@ -1,34 +1,49 @@
 import { Label } from '@primer/react';
-import { CheckIcon, XIcon, IterationsIcon } from '@primer/octicons-react';
+import { CheckIcon, IterationsIcon, PlayIcon, SkipIcon, XIcon } from '@primer/octicons-react';
 import { createNewTab } from '../utils/createNewTab';
 import { PipelineSchema } from '@gitbeaker/rest';
+import { pipelineStatusVisual } from '../../common/pipelineProgress';
+import type { MouseEvent, ReactNode } from 'react';
 
 interface Props {
     pipeline: PipelineSchema | null;
+    onOpen?: () => void;
 }
 
+export const pipelineStatusIcon = (status: string): ReactNode => {
+    if (status === 'success') {
+        return <CheckIcon />;
+    }
+    if (status === 'failed') {
+        return <XIcon />;
+    }
+    if (status === 'skipped' || status === 'canceled') {
+        return <SkipIcon />;
+    }
+    if (status === 'manual') {
+        return <PlayIcon />;
+    }
+    return <IterationsIcon />;
+};
+
 export const PipelineBadge = (props: Props) => {
-    const { pipeline } = props;
+    const { pipeline, onOpen } = props;
 
     if (!pipeline) {
         return <></>;
     }
 
-    let variant: 'attention' | 'success' | 'danger' = 'attention';
-    let title = `Pipeline is ${pipeline.status}`;
-    let icon = <IterationsIcon />;
+    const { variant, title } = pipelineStatusVisual(pipeline.status);
 
-    if (pipeline.status === 'success') {
-        variant = 'success';
-        title = 'Pipeline succeeded';
-        icon = <CheckIcon />;
-    }
-
-    if (pipeline.status === 'failed') {
-        variant = 'danger';
-        title = 'Pipeline failed';
-        icon = <XIcon />;
-    }
+    const handleClick = (event: MouseEvent<HTMLElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (onOpen) {
+            onOpen();
+            return;
+        }
+        createNewTab(event, pipeline.web_url);
+    };
 
     return (
         <Label
@@ -36,9 +51,9 @@ export const PipelineBadge = (props: Props) => {
             variant={variant}
             className={'mrLabel pipelineBadge'}
             title={title}
-            onClick={(event) => createNewTab(event, pipeline.web_url)}
+            onClick={handleClick}
         >
-            {icon}
+            {pipelineStatusIcon(pipeline.status)}
         </Label>
     );
 };
