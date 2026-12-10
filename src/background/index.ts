@@ -4,10 +4,30 @@ import { getConfiguration, migrateLegacySettings, setGlobalError } from '../comm
 import { routine } from './routine.js';
 import { logger } from '../common/logger.js';
 import { FailFetchSettings, GitLabNoAccount } from '../common/errors.js';
+import { FETCH_ALARM_NAME, ensureFetchAlarm } from './schedule.js';
 
 logger('Background script loaded');
 
-let time: number; // dynamic interval
+const notifyDataUpdated = () => {
+    void browser.runtime.sendMessage({ type: 'gitlabDataUpdated' }).catch(() => undefined);
+};
+
+browser.alarms.onAlarm.addListener(async (alarm) => {
+    if (alarm.name !== FETCH_ALARM_NAME) {
+        return;
+    }
+
+    try {
+        await routine({});
+        await setGlobalError(null);
+        notifyDataUpdated();
+    } catch (error) {
+        if (error instanceof Error) {
+            await setGlobalError(error);
+        }
+    }
+});
+
 migrateLegacySettings()
     .then(() => getConfiguration(['accounts', 'refreshRate']))
     .then(async (settings) => {
@@ -19,23 +39,7 @@ migrateLegacySettings()
             await setGlobalError(new GitLabNoAccount());
         }
 
-        time = settings.refreshRate;
-
-        browser.alarms.create('fetchGitLab', { when: Date.now() });
-
-        browser.alarms.onAlarm.addListener(async () => {
-            try {
-                await routine({});
-                await setGlobalError(null);
-            } catch (error) {
-                if (error instanceof Error) {
-                    await setGlobalError(error);
-                }
-            }
-            logger('Next refresh in', time);
-            await browser.alarms.clear('fetchGitLab');
-            browser.alarms.create('fetchGitLab', { when: Date.now() + time * 1000 });
-        });
+        await ensureFetchAlarm(settings.refreshRate);
     });
 
 browser.runtime.onMessage.addListener((message: any) => {
@@ -86,7 +90,6 @@ browser.runtime.onMessage.addListener((message: any) => {
     }
 
     if (message.type === 'updateRefreshRate') {
-        time = message.interval;
-        return;
+        return ensureFetchAlarm(message.interval, true);
     }
 });

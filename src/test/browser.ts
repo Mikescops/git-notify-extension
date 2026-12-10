@@ -24,11 +24,56 @@ export const defaultSendMessage = async (message: { type?: string }) => {
 
 export const sendMessage = vi.fn(defaultSendMessage);
 
+type RuntimeMessageListener = (message: unknown) => unknown;
+
+const runtimeMessageListeners: RuntimeMessageListener[] = [];
+
+export const addRuntimeMessageListener = vi.fn((listener: RuntimeMessageListener) => {
+    runtimeMessageListeners.push(listener);
+});
+
+export const removeRuntimeMessageListener = vi.fn((listener: RuntimeMessageListener) => {
+    const index = runtimeMessageListeners.indexOf(listener);
+    if (index >= 0) {
+        runtimeMessageListeners.splice(index, 1);
+    }
+});
+
+export const emitRuntimeMessage = (message: unknown) => {
+    for (const listener of [...runtimeMessageListeners]) {
+        listener(message);
+    }
+};
+
 export const openOptionsPage = vi.fn(async () => undefined);
 export const createTab = vi.fn(async () => ({ id: 1 }));
 export const setBadgeText = vi.fn(async () => undefined);
 export const setBadgeBackgroundColor = vi.fn(async () => undefined);
 export const setBadgeTextColor = vi.fn(async () => undefined);
+
+type MockAlarm = {
+    name: string;
+    scheduledTime: number;
+    periodInMinutes?: number;
+};
+
+const alarmStore = new Map<string, MockAlarm>();
+
+export const alarmsGet = vi.fn(async (name: string): Promise<MockAlarm | undefined> => alarmStore.get(name));
+
+export const alarmsCreate = vi.fn(
+    async (name: string, alarmInfo: { when?: number; delayInMinutes?: number; periodInMinutes?: number }) => {
+        alarmStore.set(name, {
+            name,
+            scheduledTime: alarmInfo.when ?? Date.now(),
+            periodInMinutes: alarmInfo.periodInMinutes
+        });
+    }
+);
+
+export const alarmsClear = vi.fn(async (name: string) => alarmStore.delete(name));
+
+export const alarmsOnAlarmAddListener = vi.fn();
 
 const localStorageData: Record<string, unknown> = {};
 
@@ -75,7 +120,11 @@ export const storageLocalRemove = vi.fn(async (keys: string | string[]) => {
 export const browserMock = {
     runtime: {
         sendMessage,
-        openOptionsPage
+        openOptionsPage,
+        onMessage: {
+            addListener: addRuntimeMessageListener,
+            removeListener: removeRuntimeMessageListener
+        }
     },
     tabs: {
         create: createTab
@@ -89,6 +138,14 @@ export const browserMock = {
         setBadgeText,
         setBadgeBackgroundColor
     },
+    alarms: {
+        get: alarmsGet,
+        create: alarmsCreate,
+        clear: alarmsClear,
+        onAlarm: {
+            addListener: alarmsOnAlarmAddListener
+        }
+    },
     storage: {
         local: {
             get: storageLocalGet,
@@ -101,11 +158,19 @@ export const browserMock = {
 export const resetBrowserMocks = () => {
     sendMessage.mockReset();
     sendMessage.mockImplementation(defaultSendMessage);
+    addRuntimeMessageListener.mockClear();
+    removeRuntimeMessageListener.mockClear();
+    runtimeMessageListeners.length = 0;
     openOptionsPage.mockClear();
     createTab.mockClear();
     setBadgeText.mockClear();
     setBadgeBackgroundColor.mockClear();
     setBadgeTextColor.mockClear();
+    alarmsGet.mockClear();
+    alarmsCreate.mockClear();
+    alarmsClear.mockClear();
+    alarmsOnAlarmAddListener.mockClear();
+    alarmStore.clear();
     storageLocalGet.mockClear();
     storageLocalSet.mockClear();
     storageLocalRemove.mockClear();
