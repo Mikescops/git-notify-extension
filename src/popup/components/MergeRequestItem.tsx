@@ -4,17 +4,19 @@ import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { AvatarWithTooltip, UserWithApproval } from './AvatarWithTooltip';
 import { calculateTimeElapsed, cleanupDescription, removeDuplicateObjectFromArray, renderMarkdown } from '../helpers';
 import { createNewTab } from '../utils/createNewTab';
+import { pipelinePreviewFromMergeRequest } from '../../common/pipelineProgress';
 import { PipelineBadge } from './PipelineBadge';
 import { MergeBadge } from './MergeBadge';
 import { ProjectName } from './ProjectName';
 import { UserSchema } from '@gitbeaker/rest';
-import { MergeRequestsDetails } from '../../common/types';
+import { MergeRequestsDetails, PipelineProgressRow } from '../../common/types';
 
 interface Props {
     mr: MergeRequestsDetails;
+    onOpenPipeline?: (pipeline: PipelineProgressRow) => void;
 }
 
-export const MergeRequestItem = ({ mr }: Props) => {
+export const MergeRequestItem = ({ mr, onOpenPipeline }: Props) => {
     let mrApproved = false;
     if (mr.approvals.user_has_approved) {
         mrApproved = true;
@@ -49,6 +51,16 @@ export const MergeRequestItem = ({ mr }: Props) => {
     const { getDetailsProps, open, setOpen } = useDetails({
         closeOnOutsideClick: true
     });
+
+    const openPipeline = () => {
+        if (!onOpenPipeline) {
+            return;
+        }
+        const preview = pipelinePreviewFromMergeRequest(mr);
+        if (preview) {
+            onOpenPipeline(preview);
+        }
+    };
 
     return (
         <ActionList.Item className={mrApproved ? 'mrApproved mrItem' : 'mrItem'}>
@@ -85,7 +97,10 @@ export const MergeRequestItem = ({ mr }: Props) => {
                             projectName={mr.references.full}
                             label={'branch name'}
                         />
-                        <PipelineBadge pipeline={mr.pipeline} />
+                        <PipelineBadge
+                            pipeline={mr.pipeline}
+                            onOpen={onOpenPipeline ? openPipeline : undefined}
+                        />
                         <MergeBadge mergeStatus={mr.merge_status} mrApproved={Boolean(mr.approvals.approved)} />
                         <Label
                             size="small"

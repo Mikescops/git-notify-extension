@@ -39,7 +39,7 @@ Upgrading from 2.x migrates your existing token and host into the first account.
 ## Screenshots
 
 <p align="center">
-  <img src="./store/tiles/gallery.png" alt="GitLab reviews, issues, to-dos, and projects in the toolbar popup">
+  <img src="./store/tiles/gallery.png" alt="GitLab reviews, issues, to-dos, pipelines, and projects in the toolbar popup">
 </p>
 
 <p align="center">

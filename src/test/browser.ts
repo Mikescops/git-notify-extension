@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { QuickProjectsList } from '../common/types';
+import { PipelineProgressRow, QuickProjectsList } from '../common/types';
 
 export const defaultSendMessage = async (message: { type?: string }) => {
     if (message?.type === 'ping') {
@@ -23,6 +23,10 @@ export const defaultSendMessage = async (message: { type?: string }) => {
     if (message?.type === 'getQuickProjects') {
         const emptyProjects: QuickProjectsList = { favorites: [], workedOn: [] };
         return emptyProjects;
+    }
+    if (message?.type === 'getPipelineSteps') {
+        const emptyPipelines: PipelineProgressRow[] = [];
+        return emptyPipelines;
     }
     return undefined;
 };
@@ -51,6 +55,10 @@ export const emitRuntimeMessage = (message: unknown) => {
 };
 
 export const openOptionsPage = vi.fn(async () => undefined);
+export const getManifest = vi.fn(() => ({
+    action: { default_popup: 'popup/popup.html' }
+}));
+export const getURL = vi.fn((path: string) => `chrome-extension://test-extension/${path}`);
 export const createTab = vi.fn(async () => ({ id: 1 }));
 export const setBadgeText = vi.fn(async () => undefined);
 export const setBadgeBackgroundColor = vi.fn(async () => undefined);
@@ -126,6 +134,8 @@ export const browserMock = {
     runtime: {
         sendMessage,
         openOptionsPage,
+        getManifest,
+        getURL,
         onMessage: {
             addListener: addRuntimeMessageListener,
             removeListener: removeRuntimeMessageListener
@@ -167,6 +177,12 @@ export const resetBrowserMocks = () => {
     removeRuntimeMessageListener.mockClear();
     runtimeMessageListeners.length = 0;
     openOptionsPage.mockClear();
+    getManifest.mockClear();
+    getManifest.mockImplementation(() => ({
+        action: { default_popup: 'popup/popup.html' }
+    }));
+    getURL.mockClear();
+    getURL.mockImplementation((path: string) => `chrome-extension://test-extension/${path}`);
     createTab.mockClear();
     setBadgeText.mockClear();
     setBadgeBackgroundColor.mockClear();

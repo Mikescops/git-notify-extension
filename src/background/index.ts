@@ -1,5 +1,11 @@
 import * as browser from 'webextension-polyfill';
-import { getMembersOfGroup, getProjectsList, getQuickProjects, setTodoAsDone } from './endpoints/index.js';
+import {
+    getMembersOfGroup,
+    getPipelineSteps,
+    getProjectsList,
+    getQuickProjects,
+    setTodoAsDone
+} from './endpoints/index.js';
 import { getConfiguration, migrateLegacySettings, setGlobalError } from '../common/storage/index.js';
 import { routine } from './routine.js';
 import { logger } from '../common/logger.js';
@@ -87,6 +93,10 @@ browser.runtime.onMessage.addListener((message: any) => {
 
     if (message.type === 'getQuickProjects') {
         return getQuickProjects();
+    }
+
+    if (message.type === 'getPipelineSteps') {
+        return getPipelineSteps();
     }
 
     if (message.type === 'getMembersOfGroup') {

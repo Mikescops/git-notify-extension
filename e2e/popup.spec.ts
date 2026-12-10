@@ -9,9 +9,11 @@ import {
 } from './fixtures/data';
 import { expect, test } from './fixtures/extension';
 import {
+    clickNavTab,
     expectNavCounterColor,
     expectNavTabsVisible,
     openNavOverflowMenu,
+    openOverflowIfPresent,
     visibleNavItem
 } from './helpers/nav';
 import { captureThemes, expectListScrolls, expectPopupTheme } from './helpers/screenshot';
@@ -36,6 +38,7 @@ test.describe('popup', () => {
     });
 
     test('to review, issues, to-do, empty inbox, and pick', async ({ openPopup }) => {
+        test.setTimeout(90_000);
         const page = await openPopup();
         await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 
@@ -55,7 +58,7 @@ test.describe('popup', () => {
         });
 
         await captureThemes(page, 'popup-under-review', async () => {
-            await page.getByRole('link', { name: /under review/i }).click();
+            await clickNavTab(page, 'Under Review');
             await expect(
                 page.locator('.mrApproved', { hasText: 'Document the polling interval' })
             ).toBeVisible();
@@ -63,7 +66,7 @@ test.describe('popup', () => {
         });
 
         await captureThemes(page, 'popup-mr-description', async () => {
-            await page.getByRole('link', { name: /to review/i }).click();
+            await clickNavTab(page, 'To Review');
             await expect(page.getByText('Fix the pipeline timeout')).toBeVisible();
             await page.getByRole('button', { name: 'Toggle description' }).first().click();
             await expect(page.locator('.markdownContent li', { hasText: 'Cache node_modules' })).toBeVisible();
@@ -72,15 +75,19 @@ test.describe('popup', () => {
         });
 
         await captureThemes(page, 'popup-issues', async () => {
-            await page.getByRole('link', { name: /issues/i }).click();
+            await clickNavTab(page, 'Issues');
             await expect(page.getByText('Broken login form')).toBeVisible();
         });
 
         await captureThemes(page, 'popup-todos', async () => {
-            await page.getByRole('link', { name: /to-dos/i }).click();
+            await clickNavTab(page, 'To-Dos');
             await expect(page.getByText('Cannot be merged')).toBeVisible();
             await expect(page.getByText('Ada Lovelace assigned you').first()).toBeVisible();
         });
+
+        await clickNavTab(page, 'Pipelines');
+        await expect(page.getByRole('link', { name: 'Fix the pipeline timeout' })).toBeVisible();
+        await expect(page.getByRole('button', { name: /open in tab/i })).toBeVisible();
 
         await applyStorage(page, {
             configuration: defaultConfiguration,
@@ -88,13 +95,13 @@ test.describe('popup', () => {
             globalError: null
         });
         await captureThemes(page, 'popup-empty', async () => {
-            await page.getByRole('link', { name: /to review/i }).click();
+            await clickNavTab(page, 'To Review');
             await expect(page.getByText("You're all caught up")).toBeVisible();
             await expect(page.locator('img.emptyInbox')).toBeVisible();
         });
 
         await captureThemes(page, 'popup-pick', async () => {
-            await page.getByRole('link', { name: /pick/i }).click();
+            await clickNavTab(page, 'Pick');
             await expect(page.getByText('Select a group')).toBeVisible();
             await expect(page.getByText('Choose a GitLab group to pick a reviewer from its members.')).toBeVisible();
         });
@@ -113,6 +120,24 @@ test.describe('popup', () => {
         });
     });
 
+    test('opens a pipeline from the merge request badge', async ({ openPopup }) => {
+        const page = await openPopup();
+        await applyStorage(page, {
+            configuration: defaultConfiguration,
+            accountData: populatedAccountData,
+            globalError: null
+        });
+        await expect(page.getByText('Fix the pipeline timeout')).toBeVisible();
+
+        await page.getByTitle('Pipeline succeeded').first().click();
+        await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
+        await expect(page.getByRole('button', { name: /open in tab/i })).toBeHidden();
+
+        await page.getByRole('button', { name: 'Back' }).click();
+        await expect(page.getByRole('button', { name: 'Back' })).toBeHidden();
+        await expect(page.getByText('Fix the pipeline timeout')).toBeVisible();
+    });
+
     test('shows every nav tab with colored counters at the default width', async ({ openPopup }) => {
         const page = await openPopup();
         await applyStorage(page, {
@@ -125,6 +150,7 @@ test.describe('popup', () => {
         await expectNavCounterColor(page, 'To Review');
         await expectNavCounterColor(page, 'Under Review');
         await expectNavCounterColor(page, 'Drafts');
+        await expectNavCounterColor(page, 'Pipelines');
         await expectNavCounterColor(page, 'Issues');
         await expectNavCounterColor(page, 'To-Dos');
         await captureThemes(page, 'popup-nav-tabs', async () => {
@@ -153,6 +179,7 @@ test.describe('popup', () => {
                 await expectNavCounterColor(page, 'Issues');
                 await expectNavCounterColor(page, 'Drafts');
                 await expect(visibleNavItem(page, 'Projects')).toBeVisible();
+                await expect(visibleNavItem(page, 'Pipelines')).toBeVisible();
                 await expect(visibleNavItem(page, 'Pick')).toBeVisible();
             },
             { includeOverlay: true }
@@ -172,6 +199,7 @@ test.describe('popup', () => {
             visibleNavItem(page, label).locator('[data-component="counter"]');
 
         const expectDenseCounts = async () => {
+            await openOverflowIfPresent(page);
             await expect(navCounter('To Review')).toContainText('16');
             await expect(navCounter('Under Review')).toContainText('10 / 10');
             await expect(navCounter('Drafts')).toContainText('8');
@@ -191,7 +219,7 @@ test.describe('popup', () => {
         });
 
         await captureThemes(page, 'popup-dense-issues', async () => {
-            await page.getByRole('link', { name: /issues/i }).click();
+            await clickNavTab(page, 'Issues');
             await expect(page.getByRole('link', { name: 'Broken login form' })).toBeVisible();
             await expect(page.locator('.mrItem')).toHaveCount(12);
             await expectPopupTheme(page);
@@ -199,7 +227,7 @@ test.describe('popup', () => {
         });
 
         await captureThemes(page, 'popup-dense-todos', async () => {
-            await page.getByRole('link', { name: /to-dos/i }).click();
+            await clickNavTab(page, 'To-Dos');
             await expect(page.getByText('Cannot be merged').first()).toBeVisible();
             await expect(page.locator('.todoItem')).toHaveCount(18);
             await expectPopupTheme(page);

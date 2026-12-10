@@ -31,7 +31,56 @@ export interface GroupMember extends MemberSchema {
     mergeRequestsCount: number;
 }
 
-export type TabId = 'to_review' | 'under_review' | 'issues' | 'todo_list' | 'pick' | 'drafts' | 'projects';
+export type TabId =
+    | 'to_review'
+    | 'under_review'
+    | 'issues'
+    | 'todo_list'
+    | 'pick'
+    | 'drafts'
+    | 'pipelines'
+    | 'projects';
+
+export type PipelineStepKind = 'job' | 'bridge';
+
+export interface PipelineStep {
+    id: number;
+    kind: PipelineStepKind;
+    stage: string;
+    name: string;
+    status: string;
+    webUrl: string;
+    duration: number | null;
+    allowFailure: boolean;
+    failureReason: string | null;
+}
+
+export interface PipelineStage {
+    name: string;
+    steps: PipelineStep[];
+}
+
+export interface PipelineProgressRow {
+    key: string;
+    accountUuid: string;
+    accountHost: string;
+    mergeRequest: {
+        iid: number;
+        title: string;
+        webUrl: string;
+        reference: string;
+    };
+    pipeline: {
+        id: number;
+        projectId: number;
+        status: string;
+        ref: string;
+        webUrl: string;
+        updatedAt: string;
+    };
+    stages: PipelineStage[];
+    error?: string;
+}
 
 export interface QuickProject {
     id: number;

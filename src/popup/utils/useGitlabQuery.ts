@@ -13,6 +13,7 @@ interface UseGitlabQueryOptions<T> {
     message: { type: string } & Record<string, unknown>;
     fallback: T;
     params?: Record<string, unknown>;
+    refreshKey?: number | string;
 }
 
 interface UseGitlabQueryResult<T> {
@@ -25,7 +26,7 @@ interface UseGitlabQueryResult<T> {
 }
 
 export const useGitlabQuery = <T,>(options: UseGitlabQueryOptions<T>): UseGitlabQueryResult<T> => {
-    const { cacheKey, message, fallback, params } = options;
+    const { cacheKey, message, fallback, params, refreshKey = 0 } = options;
     const accountUuids = getCurrentAccountUuids();
     const peeked =
         accountUuids !== null ? peekGitlabQueryCache<T>(cacheKey, { accountUuids, params }) : null;
@@ -90,7 +91,7 @@ export const useGitlabQuery = <T,>(options: UseGitlabQueryOptions<T>): UseGitlab
         };
         // message and params are serialized so callers can pass inline objects
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [cacheKey, messageKey, paramsKey]);
+    }, [cacheKey, messageKey, paramsKey, refreshKey]);
 
     return {
         data,

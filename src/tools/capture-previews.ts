@@ -18,7 +18,10 @@ import {
     defaultConfiguration,
     emptyAccountData,
     gitlabProjectApiPayload,
+    gitlabPipelineRoutePayload,
+    pipelineScreenshotAccountData,
     populatedAccountData,
+    populatedPipelineSteps,
     populatedQuickProjects,
     testAccount,
     tokenMissingError
@@ -155,6 +158,26 @@ const screens: ScreenDef[] = [
         defaultTab: 'pick',
         ready: async (page) => {
             await page.getByText('Select a group').waitFor();
+        }
+    },
+    {
+        id: 'pipelines',
+        aliases: ['pipeline'],
+        preview: 'preview-pipelines.png',
+        page: 'popup',
+        store: true,
+        description: 'Pipelines tab',
+        defaultTab: 'pipelines',
+        ready: async (page) => {
+            await page.getByRole('link', { name: /Harden token storage/i }).waitFor();
+            await page.getByRole('link', { name: /Retry GitLab 429s in the poller/i }).waitFor();
+            await page.getByText('Failed job').waitFor();
+            await page.getByText('unit').first().waitFor();
+            await page.getByText('Watching running pipelines').waitFor();
+            const updating = page.getByText('Updating pipelines');
+            if ((await updating.count()) > 0) {
+                await updating.waitFor({ state: 'hidden' });
+            }
         }
     },
     {
@@ -387,12 +410,18 @@ const seedForScreen = (screen: ScreenDef) => {
             defaultTab: screen.defaultTab ?? defaultConfiguration.defaultTab,
             accounts
         },
-        accountData: screen.emptyInbox ? emptyAccountData : populatedAccountData,
+        accountData: screen.emptyInbox
+            ? emptyAccountData
+            : screen.id === 'pipelines'
+              ? pipelineScreenshotAccountData
+              : populatedAccountData,
         globalError: null,
         gitlabQueryCache:
             screen.id === 'projects'
                 ? { key: 'quickProjects', data: populatedQuickProjects, accountUuids: [testAccount.uuid] }
-                : undefined
+                : screen.id === 'pipelines'
+                  ? { key: 'pipelineSteps', data: populatedPipelineSteps, accountUuids: [testAccount.uuid] }
+                  : undefined
     };
 };
 
@@ -445,8 +474,11 @@ const openPage = async (
             const url = new URL(route.request().url());
             if (url.hostname === 'gitlab.example.com') {
                 let json: unknown = [];
+                const pipelinePayload = gitlabPipelineRoutePayload(url.pathname);
                 if (url.pathname === '/api/v4/user' || url.pathname === '/api/v4/users') {
                     json = { id: 1, name: 'Ada Lovelace', username: 'ada' };
+                } else if (pipelinePayload !== null) {
+                    json = pipelinePayload;
                 } else if (url.pathname.includes('/contributed_projects')) {
                     json = populatedQuickProjects.workedOn.map(gitlabProjectApiPayload);
                 } else if (url.searchParams.get('starred') === 'true') {

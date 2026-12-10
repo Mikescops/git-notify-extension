@@ -1,6 +1,6 @@
 import { useCallback, useState, type MouseEvent } from 'react';
 import * as browser from 'webextension-polyfill';
-import { Avatar, ActionList, Label, Link, Button } from '@primer/react';
+import { Avatar, ActionList, Label, Link, IconButton } from '@primer/react';
 import { CheckIcon } from '@primer/octicons-react';
 import { createNewTab } from '../utils/createNewTab';
 import { ErrorFlash } from './ErrorFlash';
@@ -136,17 +136,16 @@ export const TodoItem = (props: Props) => {
                         </span>
                     </p>
                 </div>
-                <Button
-                    variant="default"
+                <IconButton
+                    variant="invisible"
                     size="small"
-                    leadingVisual={CheckIcon}
+                    icon={CheckIcon}
                     aria-label="Mark as done"
+                    tooltipDirection="w"
                     onClick={setTodoAsDone}
                     disabled={pending}
                     className="todoDone"
-                >
-                    Done
-                </Button>
+                />
                 {error ? (
                     <>
                         <div className="itemBreak"></div>

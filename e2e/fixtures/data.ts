@@ -459,6 +459,168 @@ export const gitlabProjectApiPayload = (project: (typeof populatedQuickProjects.
     last_activity_at: project.lastActivityAt
 });
 
+const gitlabJob = (
+    id: number,
+    stage: string,
+    name: string,
+    status: string,
+    duration: number | null = null,
+    extra: { allowFailure?: boolean; failureReason?: string } = {}
+) => ({
+    id,
+    name,
+    stage,
+    status,
+    web_url: `https://gitlab.example.com/pixelswap/git-notify/-/jobs/${id}`,
+    duration,
+    allow_failure: extra.allowFailure ?? false,
+    failure_reason: extra.failureReason
+});
+
+const gitlabBridge = (id: number, stage: string, name: string, status: string, downstreamId: number) => ({
+    id,
+    name,
+    stage,
+    status,
+    web_url: `https://gitlab.example.com/pixelswap/git-notify/-/jobs/${id}`,
+    downstream_pipeline: {
+        web_url: `https://gitlab.example.com/pixelswap/docs/-/pipelines/${downstreamId}`
+    }
+});
+
+export const gitlabPipelineJobs: Record<
+    number,
+    { status: string; jobs: ReturnType<typeof gitlabJob>[]; bridges: ReturnType<typeof gitlabBridge>[] }
+> = {
+    55: {
+        status: 'success',
+        jobs: [
+            gitlabJob(501, 'test', 'lint', 'success', 12),
+            gitlabJob(502, 'test', 'unit', 'success', 64),
+            gitlabJob(503, 'deploy', 'pages', 'success', 22)
+        ],
+        bridges: []
+    },
+    57: {
+        status: 'failed',
+        jobs: [
+            gitlabJob(571, 'build', 'compile', 'success', 48),
+            gitlabJob(572, 'test', 'lint', 'success', 14),
+            gitlabJob(573, 'test', 'unit', 'failed', 31, { failureReason: 'script_failure' }),
+            gitlabJob(574, 'deploy', 'pages', 'skipped'),
+            gitlabJob(575, 'deploy', 'staging', 'skipped')
+        ],
+        bridges: []
+    },
+    58: {
+        status: 'running',
+        jobs: [
+            gitlabJob(581, '.pre', 'install', 'success', 72),
+            gitlabJob(582, 'test', 'lint', 'success', 18),
+            gitlabJob(583, 'test', 'unit', 'running'),
+            gitlabJob(584, 'deploy', 'staging', 'skipped')
+        ],
+        bridges: [gitlabBridge(585, 'deploy', 'docs', 'created', 9)]
+    }
+};
+
+export const pipelineScreenshotAccountData = {
+    ...populatedAccountData,
+    mrReceived: [unapprovedMergeRequest, failedPipelineMergeRequest, rateLimitMergeRequest],
+    mrGiven: [],
+    myDrafts: []
+};
+
+export const populatedPipelineSteps = [unapprovedMergeRequest, failedPipelineMergeRequest, rateLimitMergeRequest].map(
+    (mergeRequest) => {
+        const pipelineId = mergeRequest.pipeline.id;
+        const fixture = gitlabPipelineJobs[pipelineId];
+        const jobs = fixture?.jobs ?? [];
+        const bridges = fixture?.bridges ?? [];
+        return {
+            key: `${ACCOUNT_UUID}:${pipelineId}`,
+            accountUuid: ACCOUNT_UUID,
+            accountHost: 'gitlab.example.com',
+            mergeRequest: {
+                iid: mergeRequest.iid,
+                title: mergeRequest.title,
+                webUrl: mergeRequest.web_url,
+                reference: mergeRequest.references.full
+            },
+            pipeline: {
+                id: pipelineId,
+                projectId: mergeRequest.pipeline.project_id,
+                status: fixture?.status ?? mergeRequest.pipeline.status,
+                ref: mergeRequest.pipeline.ref,
+                webUrl: mergeRequest.pipeline.web_url,
+                updatedAt: mergeRequest.pipeline.updated_at
+            },
+            stages: (() => {
+                const steps = [
+                    ...jobs.map((job) => ({
+                        id: job.id,
+                        kind: 'job' as const,
+                        stage: job.stage,
+                        name: job.name,
+                        status: job.status,
+                        webUrl: job.web_url,
+                        duration: job.duration,
+                        allowFailure: job.allow_failure,
+                        failureReason: job.failure_reason ?? null
+                    })),
+                    ...bridges.map((bridge) => ({
+                        id: bridge.id,
+                        kind: 'bridge' as const,
+                        stage: bridge.stage,
+                        name: bridge.name,
+                        status: bridge.status,
+                        webUrl: bridge.downstream_pipeline.web_url,
+                        duration: null,
+                        allowFailure: false,
+                        failureReason: null
+                    }))
+                ].sort((left, right) => left.id - right.id);
+                const byStage = new Map<string, typeof steps>();
+                for (const step of steps) {
+                    const existing = byStage.get(step.stage);
+                    if (existing) {
+                        existing.push(step);
+                    } else {
+                        byStage.set(step.stage, [step]);
+                    }
+                }
+                return [...byStage.entries()].map(([name, stageSteps]) => ({ name, steps: stageSteps }));
+            })()
+        };
+    }
+);
+
+export const gitlabPipelineRoutePayload = (pathname: string): unknown | null => {
+    const jobsMatch = pathname.match(/\/api\/v4\/projects\/\d+\/pipelines\/(\d+)\/jobs$/);
+    if (jobsMatch) {
+        return gitlabPipelineJobs[Number(jobsMatch[1])]?.jobs ?? [];
+    }
+    const bridgesMatch = pathname.match(/\/api\/v4\/projects\/\d+\/pipelines\/(\d+)\/bridges$/);
+    if (bridgesMatch) {
+        return gitlabPipelineJobs[Number(bridgesMatch[1])]?.bridges ?? [];
+    }
+    const showMatch = pathname.match(/\/api\/v4\/projects\/\d+\/pipelines\/(\d+)$/);
+    if (showMatch) {
+        const id = Number(showMatch[1]);
+        const fixture = gitlabPipelineJobs[id];
+        if (!fixture) {
+            return {};
+        }
+        return {
+            id,
+            status: fixture.status,
+            updated_at: hoursAgo(1),
+            web_url: `https://gitlab.example.com/pixelswap/git-notify/-/pipelines/${id}`
+        };
+    }
+    return null;
+};
+
 const people = [ada, grace, linus, margaret];
 const pipelineStatuses = ['success', 'failed', 'running', 'success'] as const;
 
