@@ -296,6 +296,12 @@ const screenshots: Array<{ title: string; preview: string; file: string; layout:
             preview: 'preview-description.png',
             file: '06-description.png',
             layout: 'wide'
+        },
+        {
+            title: 'Jump into your <span class="keyword">projects</span>',
+            preview: 'preview-projects.png',
+            file: '07-projects.png',
+            layout: 'wide'
         }
     ];
 

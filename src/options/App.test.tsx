@@ -16,6 +16,22 @@ describe('Options App', () => {
         await resetStorage();
     });
 
+    it('includes Projects as a default tab option', async () => {
+        await seedConfiguration({
+            defaultTab: 'projects',
+            accounts: []
+        });
+        const { App } = await import('./App');
+        render(<App />);
+
+        const select = await screen.findByRole('combobox', { name: /default tab on opening/i });
+        await waitFor(() => {
+            expect(select).toHaveValue('projects');
+        });
+        expect(screen.getByRole('option', { name: 'Projects' })).toBeInTheDocument();
+        expect(screen.getByRole('option', { name: 'Pick' })).toBeInTheDocument();
+    });
+
     it('renders the stored refresh rate and default tab', async () => {
         await seedConfiguration({
             refreshRate: 45,

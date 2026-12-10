@@ -1,4 +1,9 @@
 import { Page } from '@playwright/test';
+import {
+    GITLAB_QUERY_CACHE_VERSION,
+    gitlabQueryStorageKey,
+    serializeGitlabQueryScope
+} from '../../src/common/storage/gitlabQueryCache';
 import { ACCOUNT_UUID } from '../fixtures/data';
 
 type StoreEntries = Record<string, unknown>;
@@ -113,12 +118,37 @@ export const clearGitLabAlarms = async (page: Page): Promise<void> => {
     });
 };
 
+export const seedGitlabQueryCache = async (
+    page: Page,
+    key: string,
+    data: unknown,
+    accountUuids: string[] = [ACCOUNT_UUID]
+): Promise<void> => {
+    const scope = { accountUuids };
+    const storageKey = gitlabQueryStorageKey(key, scope);
+    const entry = {
+        version: GITLAB_QUERY_CACHE_VERSION,
+        data,
+        scope: serializeGitlabQueryScope(scope),
+        updatedAt: Date.now()
+    };
+    await putInStore(page, 'AppData', 'gitlabQueryCache', { [storageKey]: entry });
+    await page.evaluate(
+        ({ storageKey, entry, accountUuids }) => {
+            localStorage.setItem(`gitlabQueryCache:${storageKey}`, JSON.stringify(entry));
+            localStorage.setItem('gitlabQueryCache:currentAccounts', JSON.stringify([...accountUuids].sort()));
+        },
+        { storageKey, entry, accountUuids }
+    );
+};
+
 export const applyStorage = async (
     page: Page,
     options: {
         configuration?: StoreEntries;
         accountData?: StoreEntries;
         globalError?: { name: string; message: string; stack: string } | null;
+        gitlabQueryCache?: { key: string; data: unknown; accountUuids?: string[] };
     }
 ): Promise<void> => {
     if (options.configuration) {
@@ -129,6 +159,14 @@ export const applyStorage = async (
     }
     if (options.globalError !== undefined) {
         await seedGlobalError(page, options.globalError);
+    }
+    if (options.gitlabQueryCache) {
+        await seedGitlabQueryCache(
+            page,
+            options.gitlabQueryCache.key,
+            options.gitlabQueryCache.data,
+            options.gitlabQueryCache.accountUuids
+        );
     }
     await clearGitLabAlarms(page);
     await page.reload({ waitUntil: 'domcontentloaded' });

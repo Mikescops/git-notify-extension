@@ -1,6 +1,7 @@
 import localforage from 'localforage';
 import { AccountData } from '../common/storage/accountData';
 import { resetLegacyMigration } from '../common/storage/legacyMigration';
+import { clearGitlabQueryCache } from '../common/storage/gitlabQueryCache';
 import { Configuration } from '../common/types';
 import { testAccount } from './fixtures';
 
@@ -78,5 +79,11 @@ export const resetStorage = async (): Promise<void> => {
     await configStore.clear();
     await errorStore.clear();
     await accountStore.clear();
+    await clearGitlabQueryCache();
+    try {
+        localStorage.removeItem('gitNotify:defaultTab');
+    } catch {
+        // jsdom always has localStorage; ignore if a test environment does not.
+    }
     resetLegacyMigration();
 };

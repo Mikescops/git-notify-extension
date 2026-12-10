@@ -4,6 +4,7 @@ import { AppStatus } from '../types';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
 
 import { PickReviewer } from '../pages/PickReviewer';
+import { Projects } from '../pages/Projects';
 import { Todos } from '../pages/Todos';
 import { Issues } from '../pages/Issues';
 import { ErrorFlash } from './ErrorFlash';
@@ -25,7 +26,7 @@ export const Content = (props: Props) => {
 
     const [draftInToReviewTab, setDraftInToReviewTab] = useState<boolean>(true);
 
-    const mapTabToErrorKey: Record<Exclude<TabId, 'pick'>, ErrorKeys> = {
+    const mapTabToErrorKey: Record<Exclude<TabId, 'pick' | 'projects'>, ErrorKeys> = {
         to_review: 'mrReceived',
         under_review: 'mrGiven',
         drafts: 'myDrafts',
@@ -35,12 +36,13 @@ export const Content = (props: Props) => {
 
     const currentTabHasError =
         currentTab !== 'pick' &&
+        currentTab !== 'projects' &&
         mrData.errors.some(
             (accountError) => accountError.errors[mapTabToErrorKey[currentTab]] || accountError.errors.general
         );
 
     const displayErrorsForCurrentTab = () => {
-        if (currentTab === 'pick') {
+        if (currentTab === 'pick' || currentTab === 'projects') {
             return;
         }
 
@@ -72,19 +74,24 @@ export const Content = (props: Props) => {
 
     useEffect(() => contentSettings(), [contentSettings]);
 
+    const isOnboardingError =
+        error?.name === 'GitLabTokenNotSet' ||
+        error?.name === 'GitLabAddressNotSet' ||
+        error?.name === 'GitLabNoAccount';
+
+    if (appStatus === 'error' && error && isOnboardingError) {
+        return <Onboarding />;
+    }
+
+    if (currentTab === 'projects') {
+        return <Projects />;
+    }
+
     if (appStatus === 'loading' || appStatus === 'idle') {
         return <Loading />;
     }
 
     if (appStatus === 'error' && error) {
-        if (
-            error.name === 'GitLabTokenNotSet' ||
-            error.name === 'GitLabAddressNotSet' ||
-            error.name === 'GitLabNoAccount'
-        ) {
-            return <Onboarding />;
-        }
-
         return <ErrorFlash error={error} />;
     }
 
