@@ -82,8 +82,12 @@ Load an unpacked Chrome build from `chrome://extensions` → Developer mode → 
 Store listing images (1280×800 screenshots, 440×280 tile, 1400×560 marquee) are generated with:
 
 ```bash
-pnpm run store:promo
+pnpm run store:preview -- options   # recapture any screen into previews/
+pnpm run store:preview -- all       # reviews, issues, todos, options, under-review, description
+pnpm run store:promo                # wrap previews into store listing images
 ```
+
+`pnpm run store:preview -- --list` prints every screen. Pass `--promo` to run `store:promo` after capture.
 
 ## Docs
 

@@ -30,6 +30,11 @@ body {
     box-sizing: border-box;
 }
 
+.sumBadgeOption {
+    padding-top: 8px;
+    border-top: 1px solid var(--borderColor-default);
+}
+
 .accountCard {
     display: grid;
     border: 1px solid var(--borderColor-default);

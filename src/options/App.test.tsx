@@ -47,6 +47,14 @@ describe('Options App', () => {
         });
     });
 
+    it('renders the sum badge option unchecked by default', async () => {
+        await seedConfiguration({ accounts: [] });
+        const { App } = await import('./App');
+        render(<App />);
+
+        expect(await screen.findByRole('checkbox', { name: 'Sum into one number' })).not.toBeChecked();
+    });
+
     it('adds an account', async () => {
         await seedConfiguration({ accounts: [] });
         const { App } = await import('./App');
