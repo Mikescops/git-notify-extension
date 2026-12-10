@@ -480,7 +480,8 @@ export const defaultConfiguration = {
     accounts: [testAccount],
     alertBadgeCounters: [0],
     sumAlertBadgeCounters: false,
-    refreshRate: 60
+    refreshRate: 60,
+    hiddenTabs: []
 };
 
 export const tokenMissingError = {

@@ -128,7 +128,7 @@ const screens: ScreenDef[] = [
         description: 'Options page with a seeded account',
         optionsPrefix: true,
         ready: async (page) => {
-            await page.getByRole('heading', { name: 'Main Settings' }).waitFor();
+            await page.getByRole('heading', { name: 'General' }).waitFor();
             await page.getByText(/Uuid:/).waitFor();
             await page.getByRole('checkbox', { name: 'Sum into one number' }).waitFor();
         }

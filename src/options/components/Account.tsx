@@ -37,18 +37,9 @@ export const AccountConfiguration = (props: Props) => {
 
     return (
         <div className="accountCard">
-            <Text className="accountUuid">Uuid: {account.uuid}</Text>
-            <FormControl>
-                <FormControl.Label>Using GitLab Community Edition</FormControl.Label>
-                <Checkbox
-                    type="checkbox"
-                    name="gitlabCE"
-                    value="GitLab CE Mode"
-                    onChange={(e) => setAccountConfiguration({ gitlabCE: e.target.checked })}
-                    checked={account.gitlabCE}
-                />
-                <FormControl.Caption>(approvals are a premium feature)</FormControl.Caption>
-            </FormControl>
+            <Text as="div" className="accountUuid accountCardWide">
+                Uuid: {account.uuid}
+            </Text>
             <FormControl>
                 <FormControl.Label>
                     Personal GitLab Token{' '}
@@ -99,6 +90,17 @@ export const AccountConfiguration = (props: Props) => {
                 />
             </FormControl>
             <FormControl>
+                <FormControl.Label>Using GitLab Community Edition</FormControl.Label>
+                <Checkbox
+                    type="checkbox"
+                    name="gitlabCE"
+                    value="GitLab CE Mode"
+                    onChange={(e) => setAccountConfiguration({ gitlabCE: e.target.checked })}
+                    checked={account.gitlabCE}
+                />
+                <FormControl.Caption>(approvals are a premium feature)</FormControl.Caption>
+            </FormControl>
+            <FormControl>
                 <FormControl.Label>View draft MRs in &quot;To Review&quot; tab</FormControl.Label>
                 <Checkbox
                     type="checkbox"
@@ -111,35 +113,37 @@ export const AccountConfiguration = (props: Props) => {
                     (merge requests marked as &quot;Draft:&quot; will be ignored if unchecked)
                 </FormControl.Caption>
             </FormControl>
-            <FormControl>
-                <FormControl.Label>
-                    Projects directory prefix{' '}
-                    <Tooltip
-                        type="label"
-                        text={
-                            'Sometimes your project are in a sub-directory like \'teams/code/projects/\' ' +
-                            'which makes the project name difficult to read. Set a prefix here that will ' +
-                            'be substitute each time.'
-                        }
-                    >
-                        <TooltipTrigger>
-                            <InfoIcon size={15} className="infoIcon" />
-                        </TooltipTrigger>
-                    </Tooltip>
-                </FormControl.Label>
-                <TextInput
-                    leadingVisual={FileDirectoryIcon}
-                    block
-                    name="project-directory-prefix"
-                    value={account.projectDirectoryPrefix}
-                    placeholder="teams/code/projects/"
-                    onChange={(e) => setAccountConfiguration({ projectDirectoryPrefix: e.target.value })}
-                    aria-label="project-directory-prefix"
-                    className="fullWidthInput"
-                />
-            </FormControl>
+            <div className="accountCardWide">
+                <FormControl>
+                    <FormControl.Label>
+                        Projects directory prefix{' '}
+                        <Tooltip
+                            type="label"
+                            text={
+                                'Sometimes your project are in a sub-directory like \'teams/code/projects/\' ' +
+                                'which makes the project name difficult to read. Set a prefix here that will ' +
+                                'be substitute each time.'
+                            }
+                        >
+                            <TooltipTrigger>
+                                <InfoIcon size={15} className="infoIcon" />
+                            </TooltipTrigger>
+                        </Tooltip>
+                    </FormControl.Label>
+                    <TextInput
+                        leadingVisual={FileDirectoryIcon}
+                        block
+                        name="project-directory-prefix"
+                        value={account.projectDirectoryPrefix}
+                        placeholder="teams/code/projects/"
+                        onChange={(e) => setAccountConfiguration({ projectDirectoryPrefix: e.target.value })}
+                        aria-label="project-directory-prefix"
+                        className="fullWidthInput"
+                    />
+                </FormControl>
+            </div>
 
-            <div className="accountActions">
+            <div className="accountActions accountCardWide">
                 <Button
                     onClick={() => testConnection(account.uuid)}
                     variant="default"
@@ -152,9 +156,11 @@ export const AccountConfiguration = (props: Props) => {
                 </Button>
             </div>
             {testSuccess !== null && (
-                <Flash variant={testSuccess === true ? 'success' : 'danger'}>
-                    {testSuccess === true ? 'Connection successful' : 'Could not connect'}
-                </Flash>
+                <div className="accountCardWide">
+                    <Flash variant={testSuccess === true ? 'success' : 'danger'}>
+                        {testSuccess === true ? 'Connection successful' : 'Could not connect'}
+                    </Flash>
+                </div>
             )}
         </div>
     );

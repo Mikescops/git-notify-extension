@@ -1,8 +1,18 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getConfiguration } from '../common/storage';
 import { resetBrowserMocks, sendMessage } from '../test/browser';
 import { resetStorage, seedConfiguration } from '../test/storage';
+
+const popupTabsSection = async () => {
+    const heading = await screen.findByRole('heading', { name: 'Popup tabs' });
+    const section = heading.closest('section');
+    if (!section) {
+        throw new Error('Popup tabs section not found');
+    }
+    return section;
+};
 
 describe('Options App', () => {
     beforeEach(async () => {
@@ -83,5 +93,61 @@ describe('Options App', () => {
         await user.click(screen.getByRole('button', { name: 'Add account' }));
 
         expect(await screen.findByText(/Uuid:/)).toBeInTheDocument();
+    });
+
+    it('hides a tab and persists hiddenTabs', async () => {
+        await seedConfiguration({ accounts: [] });
+        const { App } = await import('./App');
+        const user = userEvent.setup();
+        render(<App />);
+
+        expect(await screen.findByDisplayValue('60')).toBeInTheDocument();
+        const popupTabs = await popupTabsSection();
+        await user.click(within(popupTabs).getByRole('checkbox', { name: 'Pick' }));
+
+        await waitFor(async () => {
+            const settings = await getConfiguration(['hiddenTabs', 'defaultTab']);
+            expect(settings.hiddenTabs).toEqual(['pick']);
+            expect(settings.defaultTab).toBe('to_review');
+        });
+        expect(screen.queryByRole('option', { name: 'Pick' })).not.toBeInTheDocument();
+    });
+
+    it('switches the default tab when the current default is hidden', async () => {
+        await seedConfiguration({
+            accounts: [],
+            defaultTab: 'issues'
+        });
+        const { App } = await import('./App');
+        const user = userEvent.setup();
+        render(<App />);
+
+        expect(await screen.findByDisplayValue('60')).toBeInTheDocument();
+        const popupTabs = await popupTabsSection();
+        await user.click(within(popupTabs).getByRole('checkbox', { name: 'Issues' }));
+
+        await waitFor(async () => {
+            const settings = await getConfiguration(['hiddenTabs', 'defaultTab']);
+            expect(settings.hiddenTabs).toEqual(['issues']);
+            expect(settings.defaultTab).toBe('to_review');
+        });
+        expect(screen.getByRole('combobox', { name: /default tab on opening/i })).toHaveValue('to_review');
+        expect(screen.queryByRole('option', { name: 'Issues' })).not.toBeInTheDocument();
+    });
+
+    it('keeps the last visible tab checked', async () => {
+        await seedConfiguration({
+            accounts: [],
+            hiddenTabs: ['under_review', 'drafts', 'issues', 'todo_list', 'projects', 'pick']
+        });
+        const { App } = await import('./App');
+        render(<App />);
+
+        expect(await screen.findByDisplayValue('60')).toBeInTheDocument();
+        const popupTabs = await popupTabsSection();
+        const lastTab = within(popupTabs).getByRole('checkbox', { name: 'To Review' });
+        expect(lastTab).toBeChecked();
+        expect(lastTab).toBeDisabled();
+        expect(within(popupTabs).getByRole('checkbox', { name: 'Pick' })).toBeEnabled();
     });
 });
