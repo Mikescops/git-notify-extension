@@ -78,8 +78,13 @@ export const App = () => {
     useEffect(() => applySettings(), [applySettings]);
 
     useEffect(() => {
-        const handleMessage = (message: { type?: string }) => {
-            if (message.type === 'gitlabDataUpdated') {
+        const handleMessage = (message: unknown) => {
+            if (
+                typeof message === 'object' &&
+                message !== null &&
+                'type' in message &&
+                message.type === 'gitlabDataUpdated'
+            ) {
                 fetchData();
             }
         };
