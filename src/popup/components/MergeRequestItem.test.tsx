@@ -74,6 +74,39 @@ describe('MergeRequestItem', () => {
 
         expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
         expect(container.querySelector('.mrApproved')).toBeTruthy();
+        expect(container.querySelector('.statusMark--approved')).toBeTruthy();
+    });
+
+    it('marks reviewers who commented or requested changes', async () => {
+        const reviewer = {
+            ...testUser,
+            id: 2,
+            name: 'Grace Hopper',
+            username: 'grace',
+            avatar_url: 'https://example.com/grace.png'
+        };
+        const mr = {
+            ...testMergeRequest,
+            assignees: [],
+            reviewers: [testUser, reviewer],
+            reviewerStates: [
+                { user: testUser, state: 'reviewed' as const, created_at: new Date().toISOString() },
+                { user: reviewer, state: 'requested_changes' as const, created_at: new Date().toISOString() }
+            ]
+        };
+
+        const { container } = render(
+            <ThemeProvider>
+                <ActionList role="list">
+                    <MergeRequestItem mr={mr} />
+                </ActionList>
+            </ThemeProvider>
+        );
+
+        expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
+        expect(container.querySelector('.statusMark--commented')).toBeTruthy();
+        expect(container.querySelector('.statusMark--changes-requested')).toBeTruthy();
+        expect(container.querySelector('.statusMark--approved')).toBeNull();
     });
 
     it('renders markdown lists in the description dropdown', async () => {

@@ -363,7 +363,18 @@ body {
     text-align: center;
     border-radius: 50%;
     color: rgb(255, 255, 255);
+}
+
+.statusMark--approved {
     background-color: rgb(34, 139, 34);
+}
+
+.statusMark--commented {
+    background-color: rgb(9, 105, 218);
+}
+
+.statusMark--changes-requested {
+    background-color: rgb(207, 34, 46);
 }
 
 .moreAssigneesIcon {

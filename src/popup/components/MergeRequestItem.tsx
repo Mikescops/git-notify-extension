@@ -1,7 +1,7 @@
 import { Avatar, ActionList, Link, Label, Tooltip, Details, useDetails, IconButton, Button } from '@primer/react';
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, PlusIcon } from '@primer/octicons-react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
-import { AvatarWithTooltip, UserWithApproval } from './AvatarWithTooltip';
+import { AvatarWithTooltip, ReviewStatus, UserWithApproval } from './AvatarWithTooltip';
 import { calculateTimeElapsed, cleanupDescription, removeDuplicateObjectFromArray, renderMarkdown } from '../helpers';
 import { createNewTab } from '../utils/createNewTab';
 import { pipelinePreviewFromMergeRequest } from '../../common/pipelineProgress';
@@ -27,23 +27,37 @@ export const MergeRequestItem = ({ mr, onOpenPipeline }: Props) => {
     const author = mr.author as UserSchema;
     const reviewers = removeDuplicateObjectFromArray([...(mr.assignees ?? []), ...(mr.reviewers ?? [])], 'id');
 
+    const approvedIds = new Set((mr.approvals.approved_by ?? []).map((approval) => approval.user.id));
+    const reviewerStatesById = new Map(
+        (mr.reviewerStates ?? []).map((reviewerState) => [reviewerState.user.id, reviewerState.state])
+    );
+    const statusByReviewer = (userId: number): ReviewStatus | undefined => {
+        const state = reviewerStatesById.get(userId);
+        if (state === 'requested_changes') {
+            return 'changes-requested';
+        }
+        if (state === 'reviewed') {
+            return 'commented';
+        }
+        if (state === 'unapproved') {
+            return undefined;
+        }
+        if (state === 'approved' || approvedIds.has(userId)) {
+            return 'approved';
+        }
+        return undefined;
+    };
+    const statusRank = (status?: ReviewStatus) =>
+        status === 'approved' ? 3 : status === 'changes-requested' ? 2 : status === 'commented' ? 1 : 0;
+
     const avatars = reviewers
         .map((assignee) => {
-            // In TS spread operator loses the typing. Because of Omit
-            // I am not sure loses even more. Resulting type is { approve: boolean | undefined}
-            // Because assignee is type of Omit<UserSchema, 'created_at'>
-            // it is safe to cast output type to a UserWithApproval type
             return {
                 ...assignee,
-                approved:
-                    mr.approvals &&
-                    mr.approvals.approved_by &&
-                    mr.approvals.approved_by?.filter((approval) => {
-                        return approval.user.id === assignee.id;
-                    }).length > 0
+                reviewStatus: statusByReviewer(assignee.id)
             } as UserWithApproval;
         })
-        .sort((a, b) => Number(b.approved) - Number(a.approved))
+        .sort((a, b) => statusRank(b.reviewStatus) - statusRank(a.reviewStatus))
         .slice(0, 3);
 
     const avatarsUI = avatars.map((assignee) => <AvatarWithTooltip assignee={assignee} key={assignee.id} />);

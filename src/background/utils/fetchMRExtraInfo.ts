@@ -1,6 +1,7 @@
 import {
     ExpandedMergeRequestSchema,
     MergeRequestLevelMergeRequestApprovalSchema,
+    MergeRequestReviewerSchema,
     MergeRequestSchemaWithBasicLabels
 } from '@gitbeaker/rest';
 import { GitLabIsCE } from '../../common/errors';
@@ -25,6 +26,10 @@ export const fetchMRExtraInfo = async (params: FetchMRExtraInfoParams): Promise<
             mr.iid
         ) as Promise<ExpandedMergeRequestSchema>;
 
+        const reviewerStatesRequest = (
+            gitlabApi.MergeRequests.showReviewers(mr.project_id, mr.iid) as Promise<MergeRequestReviewerSchema[]>
+        ).catch(() => [] as MergeRequestReviewerSchema[]);
+
         if (gitlabCE === true) {
             return Promise.all([
                 mrDetailsRequest,
@@ -33,7 +38,8 @@ export const fetchMRExtraInfo = async (params: FetchMRExtraInfoParams): Promise<
                     user_has_approved: false,
                     approved: false,
                     approved_by: []
-                })
+                }),
+                reviewerStatesRequest
             ]);
         }
 
@@ -41,15 +47,15 @@ export const fetchMRExtraInfo = async (params: FetchMRExtraInfoParams): Promise<
             mrDetailsRequest,
             gitlabApi.MergeRequestApprovals.showConfiguration(mr.project_id, {
                 mergerequestIId: mr.iid
-            }) as Promise<MergeRequestLevelMergeRequestApprovalSchema>
+            }) as Promise<MergeRequestLevelMergeRequestApprovalSchema>,
+            reviewerStatesRequest
         ]);
     });
 
     const mrDetails = await Promise.all(requestsToExecute);
 
     const mrWithDetails = mrDetails.map((mr) => {
-        const mrDetails = mr[0];
-        const approvals = mr[1];
+        const [mrDetails, approvals, reviewerStates] = mr;
 
         if (approvals instanceof Error) {
             throw new GitLabIsCE();
@@ -57,7 +63,8 @@ export const fetchMRExtraInfo = async (params: FetchMRExtraInfoParams): Promise<
 
         return {
             ...mrDetails,
-            approvals
+            approvals,
+            reviewerStates
         };
     });
 
