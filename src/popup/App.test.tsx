@@ -183,6 +183,7 @@ describe('Popup App', () => {
 
         await user.click(screen.getByRole('link', { name: /to-dos/i }));
         expect(await screen.findByText('Ada Lovelace assigned you')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: /search to-dos/i })).toBeInTheDocument();
         expect(screen.queryByRole('textbox', { name: /search merge requests/i })).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', { name: /search issues/i })).not.toBeInTheDocument();
 
@@ -204,6 +205,27 @@ describe('Popup App', () => {
         render(<App />);
 
         expect(await screen.findByText('401')).toBeInTheDocument();
+        expect(screen.queryByText(/You're all caught up/)).not.toBeInTheDocument();
+    });
+
+    it('keeps last-good merge requests under a slice error banner', async () => {
+        await seedConfiguration({
+            accounts: [testAccount],
+            defaultTab: 'to_review'
+        });
+        await seedAccountData(ACCOUNT_UUID, {
+            mrReceived: [testMergeRequest],
+            mrToReview: 1,
+            errors: {
+                mrReceived: { name: 'Error', message: 'Failed to fetch extra MR Received details' }
+            } as never
+        });
+        await seedGlobalError(null);
+
+        render(<App />);
+
+        expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
+        expect(screen.getByText('Failed to fetch extra MR Received details')).toBeInTheDocument();
         expect(screen.queryByText(/You're all caught up/)).not.toBeInTheDocument();
     });
 

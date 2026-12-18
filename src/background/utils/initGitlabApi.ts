@@ -1,5 +1,6 @@
 import { Gitlab } from '@gitbeaker/rest';
 import { GitLabAddressNotSet, GitLabTokenNotSet } from '../../common/errors';
+import { normalizeGitlabAddress } from '../../common/gitlabHost';
 import { Account, GitlabAPI } from '../../common/types';
 
 interface InitGitlabApiParams {
@@ -17,13 +18,8 @@ export const initGitlabApi = (params: InitGitlabApiParams): GitlabAPI => {
         throw new GitLabAddressNotSet();
     }
 
-    account.address = account.address.replace(/\/$/, '');
-    if (!account.address.startsWith('http')) {
-        account.address = `https://${account.address}`;
-    }
-
     return new Gitlab({
-        host: account.address,
+        host: normalizeGitlabAddress(account.address),
         token: account.token,
         queryTimeout: 10000
     });

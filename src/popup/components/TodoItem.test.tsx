@@ -1,4 +1,4 @@
-import { ThemeProvider, ActionList } from '@primer/react';
+import { ThemeProvider } from '@primer/react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -25,9 +25,9 @@ describe('TodoItem', () => {
         const user = userEvent.setup();
         const { container } = render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <TodoItem todo={todo} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 
@@ -58,9 +58,9 @@ describe('TodoItem', () => {
 
         render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <TodoItem todo={notice} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 
@@ -73,9 +73,9 @@ describe('TodoItem', () => {
         const user = userEvent.setup();
         render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <TodoItem todo={todo} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 

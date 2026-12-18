@@ -3,15 +3,36 @@ import { GitMergeIcon, GitPullRequestDraftIcon, GitPullRequestClosedIcon } from 
 import { MergeRequestSchema } from '@gitbeaker/rest';
 
 interface Props {
-    mergeStatus: MergeRequestSchema['merge_status'];
+    mergeStatus?: MergeRequestSchema['merge_status'];
+    detailedMergeStatus?: string;
     mrApproved: boolean;
 }
 
+const GIT_UNMERGEABLE = new Set(['conflict', 'need_rebase', 'broken_status', 'checking', 'unchecked']);
+
+const isGitUnmergeable = (detailedMergeStatus?: string, mergeStatus?: MergeRequestSchema['merge_status']) => {
+    if (detailedMergeStatus) {
+        return GIT_UNMERGEABLE.has(detailedMergeStatus);
+    }
+    return mergeStatus !== 'can_be_merged';
+};
+
+const unmergeableTitle = (detailedMergeStatus?: string) => {
+    if (detailedMergeStatus === 'conflict' || detailedMergeStatus === 'broken_status') {
+        return 'Cannot be merged, there are conflicts.';
+    }
+    if (detailedMergeStatus === 'need_rebase') {
+        return 'Cannot be merged, you may need to rebase first.';
+    }
+    return 'Cannot be merged, you may need to rebase first.';
+};
+
 export const MergeBadge = (props: Props) => {
-    const { mergeStatus, mrApproved } = props;
+    const { mergeStatus, detailedMergeStatus, mrApproved } = props;
+    const unmergeable = isGitUnmergeable(detailedMergeStatus, mergeStatus);
 
     let variant: 'danger' | 'success' | 'attention' = 'danger';
-    let title = 'Cannot be merged, you may need to rebase first.';
+    let title = unmergeableTitle(detailedMergeStatus);
     let icon = <GitPullRequestClosedIcon />;
 
     if (mergeStatus === 'can_be_merged' && mrApproved) {
@@ -26,7 +47,7 @@ export const MergeBadge = (props: Props) => {
         icon = <GitPullRequestDraftIcon />;
     }
 
-    if (mergeStatus !== 'can_be_merged' && !mrApproved) {
+    if (unmergeable && !mrApproved) {
         return (
             <Label size="small" variant={variant} className={'mrLabel'} title={title}>
                 {icon}

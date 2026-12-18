@@ -1,4 +1,4 @@
-import { ThemeProvider, ActionList } from '@primer/react';
+import { ThemeProvider } from '@primer/react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { testAccount, testIssue } from '../../test/fixtures';
@@ -19,9 +19,9 @@ describe('IssueItem', () => {
     it('shows the issue title', async () => {
         render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <IssueItem issue={testIssue} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 

@@ -39,6 +39,7 @@ describe('projectPathFromReference', () => {
         expect(projectPathFromReference('pixelswap/git-notify!7')).toBe('pixelswap/git-notify');
         expect(projectPathFromReference('pixelswap/web#9')).toBe('pixelswap/web');
         expect(projectPathFromReference('gitlab-org/gitlab!14')).toBe('gitlab-org/gitlab');
+        expect(projectPathFromReference('pixelswap/web&3')).toBe('pixelswap/web');
         expect(projectPathFromReference('')).toBe('');
     });
 });
@@ -295,5 +296,28 @@ describe('list query flags', () => {
                 mr({ approvals: { approved: false, user_has_approved: false, approved_by: [{ user: testUser }] } })
             ])
         ).toBe(true);
+    });
+});
+
+describe('todo search', () => {
+    it('matches to-do body text', () => {
+        const assigned = {
+            id: 1,
+            title: 'Please review the login fix',
+            body: 'Please review the login fix',
+            created_at: '2026-01-01T00:00:00Z',
+            author: { name: 'Ada Lovelace', username: 'ada' }
+        };
+        const mention = {
+            id: 2,
+            title: 'Pipeline failed',
+            body: 'Pipeline failed',
+            created_at: '2026-01-02T00:00:00Z',
+            author: { name: 'Grace Hopper', username: 'grace' }
+        };
+
+        expect(titles(applyListQuery([assigned, mention], query({ query: 'login' }), 'todo'))).toEqual([
+            'Please review the login fix'
+        ]);
     });
 });

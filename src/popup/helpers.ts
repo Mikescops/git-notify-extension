@@ -26,16 +26,7 @@ export const getHumanReadableDate = (timestamp: number) => {
     return new Date(timestamp).toUTCString();
 };
 
-export const removeDuplicateObjectFromArray = <T>(array: T[], key: string): T[] => {
-    return array.filter(
-        (obj, index, self) =>
-            index ===
-            self.findIndex(
-                (element) =>
-                    (element as { [index: string]: unknown })[key] === (obj as { [index: string]: unknown })[key]
-            )
-    );
-};
+export { removeDuplicateObjectFromArray } from '../common/dedup';
 
 const sanitizeDescription = (html: string) => {
     return sanitizeHtml(html, {

@@ -36,3 +36,12 @@ export class GitLabNoAccount extends GlobalError {
         super('GitLabNoAccount', 'No account were configured.');
     }
 }
+
+export class GitLabHostPermissionDenied extends GlobalError {
+    constructor() {
+        super(
+            'GitLabHostPermissionDenied',
+            'This GitLab host is blocked. Open Options and grant access, then Test connection.'
+        );
+    }
+}

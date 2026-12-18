@@ -1,8 +1,11 @@
 import { FailFetchSettings, GitLabNoAccount } from '../common/errors';
+import { isRetryableGitLabError } from '../common/httpError';
 import { formatBadgeText } from '../common/utils/formatBadgeText';
 import { setBadge } from '../common/utils/setBadge';
-import { getLatestDataFromGitLab } from './endpoints/getLatestDataFromGitLab';
+import { getLatestDataFromGitLab, GetLatestDataFromGitLabResponse } from './endpoints/getLatestDataFromGitLab';
 import {
+    AccountData,
+    getAccountData,
     getOrCreateAccountStorage,
     getConfiguration,
     serializeError,
@@ -11,24 +14,71 @@ import {
 } from '../common/storage/index.js';
 import { ErrorKeys } from '../common/types';
 import { logger } from '../common/logger';
+import { createRoutineLock, RoutineLockParams } from './routineLock';
+import { noteFetchOutcome } from './schedule';
 
-interface RoutineParams {
-    accountUuids?: string[];
-}
+type RoutineParams = RoutineLockParams;
 
 interface RoutineResult {
     collectedErrors: {
         uuid: string;
         errors: Error[];
     }[];
+    connectedByUuid: Record<string, boolean>;
 }
+
+const collectedErrorsFromData = (data: GetLatestDataFromGitLabResponse): Error[] => {
+    const collectedErrors: Error[] = [];
+    if (data.error) {
+        collectedErrors.push(data.error);
+    }
+    if (data.mrReceivedDetails instanceof Error) {
+        collectedErrors.push(data.mrReceivedDetails);
+    }
+    if (data.mrGivenDetailsNoDraft instanceof Error) {
+        collectedErrors.push(data.mrGivenDetailsNoDraft);
+    }
+    if (data.myDrafts instanceof Error) {
+        collectedErrors.push(data.myDrafts);
+    }
+    if (data.issues instanceof Error) {
+        collectedErrors.push(data.issues);
+    }
+    if (data.todos instanceof Error) {
+        collectedErrors.push(data.todos);
+    }
+    return collectedErrors;
+};
+
+const writeSlice = async <T>(
+    accountStorage: LocalForage,
+    key: string,
+    value: T[] | Error,
+    previous: T[],
+    keepPrevious: boolean
+): Promise<T[]> => {
+    const next = keepPrevious || value instanceof Error ? previous : value;
+    await accountStorage.setItem(key, next);
+    return next;
+};
+
+const accountHasRetryableError = (data: GetLatestDataFromGitLabResponse): boolean =>
+    collectedErrorsFromData(data).some((error) => isRetryableGitLabError(error));
+
+const badgeFromStoredAccounts = (stored: AccountData[]) => {
+    const mrToReview = stored.reduce((acc, data) => acc + data.mrToReview, 0);
+    const mrReviewed = stored.reduce((acc, data) => acc + data.mrReviewed, 0);
+    const issues = stored.flatMap((data) => data.issues);
+    const todos = stored.flatMap((data) => data.todos);
+    return { mrToReview, mrReviewed, issues, todos };
+};
 
 export const routine = async (params: RoutineParams): Promise<RoutineResult> => {
     logger('POLLING GITLAB API');
 
     const { accountUuids } = params;
 
-    const settings = await getConfiguration(['accounts', 'alertBadgeCounters', 'sumAlertBadgeCounters']);
+    const settings = await getConfiguration(['accounts', 'alertBadgeCounters', 'sumAlertBadgeCounters', 'refreshRate']);
 
     if (!settings) {
         throw new FailFetchSettings();
@@ -49,10 +99,11 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
 
     const lastUpdateDateUnix = new Date().getTime();
 
-    // Save fetched data into each account's localforage storage
     await Promise.all(
         result.map(async ({ accountUuid, data }) => {
             const accountStorage = getOrCreateAccountStorage(accountUuid);
+            const previous = await getAccountData(accountUuid);
+            const keepAll = Boolean(data.error);
             const storedErrors: Partial<Record<ErrorKeys, StoredError>> = {};
             const assignError = (key: ErrorKeys, value: unknown) => {
                 const serialized = serializeError(value);
@@ -67,20 +118,29 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
             assignError('issues', data.issues);
             assignError('todos', data.todos);
 
-            await accountStorage.setItem('mrReviewed', data.mrReviewed);
-            await accountStorage.setItem('mrToReview', data.mrToReview);
-            await accountStorage.setItem(
-                'mrReceived',
-                data.mrReceivedDetails instanceof Error ? [] : data.mrReceivedDetails
-            );
-            await accountStorage.setItem(
-                'mrGiven',
-                data.mrGivenDetailsNoDraft instanceof Error ? [] : data.mrGivenDetailsNoDraft
-            );
-            await accountStorage.setItem('myDrafts', data.myDrafts instanceof Error ? [] : data.myDrafts);
-            await accountStorage.setItem('issues', data.issues instanceof Error ? [] : data.issues);
-            await accountStorage.setItem('todos', data.todos instanceof Error ? [] : data.todos);
-            await accountStorage.setItem('lastUpdateDateUnix', lastUpdateDateUnix);
+            const receivedOk = !keepAll && !(data.mrReceivedDetails instanceof Error);
+            const givenOk = !keepAll && !(data.mrGivenDetailsNoDraft instanceof Error);
+
+            await accountStorage.setItem('mrReviewed', givenOk ? data.mrReviewed : previous.mrReviewed);
+            await accountStorage.setItem('mrToReview', receivedOk ? data.mrToReview : previous.mrToReview);
+            await writeSlice(accountStorage, 'mrReceived', data.mrReceivedDetails, previous.mrReceived, keepAll);
+            await writeSlice(accountStorage, 'mrGiven', data.mrGivenDetailsNoDraft, previous.mrGiven, keepAll);
+            await writeSlice(accountStorage, 'myDrafts', data.myDrafts, previous.myDrafts, keepAll);
+            await writeSlice(accountStorage, 'issues', data.issues, previous.issues, keepAll);
+            await writeSlice(accountStorage, 'todos', data.todos, previous.todos, keepAll);
+
+            const sliceFailed =
+                keepAll ||
+                data.mrReceivedDetails instanceof Error ||
+                data.mrGivenDetailsNoDraft instanceof Error ||
+                data.myDrafts instanceof Error ||
+                data.issues instanceof Error ||
+                data.todos instanceof Error;
+            if (!sliceFailed) {
+                await accountStorage.setItem('lastUpdateDateUnix', lastUpdateDateUnix);
+            } else {
+                await accountStorage.setItem('lastUpdateDateUnix', previous.lastUpdateDateUnix);
+            }
             await accountStorage.setItem('errors', storedErrors);
             await accountStorage.removeItem('error');
         })
@@ -106,68 +166,56 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
         }
     }
 
-    // Consolidate data for badge updates
-    const mrToReview = result.reduce((acc, r) => acc + r.data.mrToReview, 0);
-    const mrReviewed = result.reduce((acc, r) => acc + r.data.mrReviewed, 0);
-    const issues = result.flatMap((r) => (!(r.data.issues instanceof Error) ? r.data.issues : []));
-    const todos = result.flatMap((r) => (!(r.data.todos instanceof Error) ? r.data.todos : []));
+    const stored = await Promise.all(settings.accounts.map((account) => getAccountData(account.uuid)));
+    const { mrToReview, mrReviewed, issues, todos } = badgeFromStoredAccounts(stored);
 
-    /** Update alert badge */
     const alertBadgeCounters = (settings.alertBadgeCounters ?? []).map(Number);
     const badgeText: number[] = [];
     let badgeColor = '#000000';
 
     if (alertBadgeCounters.includes(0) && (mrToReview > 0 || alertBadgeCounters.length > 1)) {
         badgeText.push(mrToReview);
-        badgeColor = '#dc3545'; // red
+        badgeColor = '#dc3545';
     }
     if (alertBadgeCounters.includes(1) && (mrReviewed > 0 || alertBadgeCounters.length > 1)) {
         badgeText.push(mrReviewed);
-        badgeColor = '#28a745'; // green
+        badgeColor = '#28a745';
     }
     if (alertBadgeCounters.includes(2) && (issues.length > 0 || alertBadgeCounters.length > 1)) {
         badgeText.push(issues.length);
-        badgeColor = '#fd7e14'; // orange
+        badgeColor = '#fd7e14';
     }
     if (alertBadgeCounters.includes(3) && (todos.length > 0 || alertBadgeCounters.length > 1)) {
         badgeText.push(todos.length);
-        badgeColor = '#1f78d1'; // blue
+        badgeColor = '#1f78d1';
     }
 
     await setBadge(formatBadgeText(badgeText, Boolean(settings.sumAlertBadgeCounters)), badgeColor);
 
+    const collectedErrors = result
+        .map((r) => {
+            const errors = collectedErrorsFromData(r.data);
+            if (errors.length === 0) {
+                return null;
+            }
+            return {
+                uuid: r.accountUuid,
+                errors
+            };
+        })
+        .filter((r): r is NonNullable<typeof r> => r !== null);
+
+    const hadRetryableFailure = result.some(({ data }) => accountHasRetryableError(data));
+    await noteFetchOutcome(hadRetryableFailure, settings.refreshRate ?? 60);
+
     return {
-        collectedErrors: result
-            .map((r) => {
-                const collectedErrors = [];
-                if (r.data.error) {
-                    collectedErrors.push(r.data.error);
-                }
-                if (r.data.mrReceivedDetails instanceof Error) {
-                    collectedErrors.push(r.data.mrReceivedDetails);
-                }
-                if (r.data.mrGivenDetailsNoDraft instanceof Error) {
-                    collectedErrors.push(r.data.mrGivenDetailsNoDraft);
-                }
-                if (r.data.myDrafts instanceof Error) {
-                    collectedErrors.push(r.data.myDrafts);
-                }
-                if (r.data.issues instanceof Error) {
-                    collectedErrors.push(r.data.issues);
-                }
-                if (r.data.todos instanceof Error) {
-                    collectedErrors.push(r.data.todos);
-                }
-
-                if (collectedErrors.length === 0) {
-                    return null;
-                }
-
-                return {
-                    uuid: r.accountUuid,
-                    errors: collectedErrors
-                };
-            })
-            .filter((r): r is NonNullable<typeof r> => r !== null)
+        collectedErrors,
+        connectedByUuid: Object.fromEntries(result.map(({ accountUuid, data }) => [accountUuid, !data.error]))
     };
 };
+
+const lock = createRoutineLock(routine);
+
+export const runRoutine = (params: RoutineParams = {}): Promise<RoutineResult> => lock.enqueue(params);
+
+export const resetRoutineLock = (): void => lock.reset();

@@ -1,4 +1,4 @@
-import { hostFromAddress } from '../../common/gitlabHost';
+import { hostFromAddress, originFromAddress } from '../../common/gitlabHost';
 import { getAccountData, getConfiguration } from '../../common/storage';
 import {
     Account,
@@ -27,7 +27,8 @@ export interface MergeRequestSendMessageReply {
 const withAccount = <T>(item: T, account: Account): T & AccountIdentity => ({
     ...item,
     accountUuid: account.uuid,
-    accountHost: hostFromAddress(account.address)
+    accountHost: hostFromAddress(account.address),
+    accountOrigin: originFromAddress(account.address)
 });
 
 // Function to fetch and merge data from all accounts
@@ -73,16 +74,6 @@ export const getMergeRequestList = async (): Promise<MergeRequestSendMessageRepl
         return mergedData;
     } catch (error) {
         console.error('Failed to fetch merge request list:', error);
-        return {
-            mrReceived: [],
-            mrToReview: 0,
-            mrGiven: [],
-            mrReviewed: 0,
-            myDrafts: [],
-            issues: [],
-            todos: [],
-            lastUpdateDateUnix: Date.now(),
-            errors: []
-        };
+        throw error instanceof Error ? error : new Error('Failed to fetch merge request list');
     }
 };

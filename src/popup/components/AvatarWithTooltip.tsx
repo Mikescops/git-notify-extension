@@ -1,6 +1,7 @@
 import { Avatar, Tooltip } from '@primer/react';
 import { CheckIcon, CommentIcon, FileDiffIcon } from '@primer/octicons-react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
+import { absoluteGitlabUrl } from '../../common/gitlabUrl';
 import { ReviewStatus, reviewStatusLabel } from '../reviewerStatus';
 
 export type { ReviewStatus };
@@ -14,6 +15,7 @@ export interface UserWithApproval {
 
 interface Props {
     assignee: UserWithApproval;
+    origin?: string;
     direction?: 'n' | 'e' | 's' | 'w';
     size?: number;
 }
@@ -44,7 +46,12 @@ export const AvatarWithTooltip = (props: Props) => {
             <TooltipTrigger>
                 <span className="avatarWithStatus">
                     {statusMark}
-                    <Avatar src={assignee.avatar_url} alt={assignee.name} square size={props.size ?? 40} />
+                    <Avatar
+                        src={absoluteGitlabUrl(assignee.avatar_url, props.origin ?? '')}
+                        alt={assignee.name}
+                        square
+                        size={props.size ?? 40}
+                    />
                 </span>
             </TooltipTrigger>
         </Tooltip>

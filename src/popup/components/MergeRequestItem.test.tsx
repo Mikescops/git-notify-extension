@@ -1,4 +1,3 @@
-import { ActionList } from '@primer/react';
 import { ThemeProvider } from '@primer/react/next';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,12 +19,32 @@ describe('MergeRequestItem', () => {
         resetBrowserMocks();
     });
 
+    it('prefixes relative avatar URLs with the account origin', async () => {
+        const mr = {
+            ...testMergeRequest,
+            author: { ...testUser, avatar_url: '/uploads/-/system/user/avatar/1/ada.png' }
+        };
+
+        render(
+            <ThemeProvider>
+                <ul role="list">
+                    <MergeRequestItem mr={mr} />
+                </ul>
+            </ThemeProvider>
+        );
+
+        await screen.findByText('Fix the pipeline timeout');
+        expect(document.querySelector('img.avatar-small')?.getAttribute('src')).toBe(
+            'https://gitlab.example.com/uploads/-/system/user/avatar/1/ada.png'
+        );
+    });
+
     it('shows the merge request title and pipeline status', async () => {
         render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <MergeRequestItem mr={testMergeRequest} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 
@@ -38,9 +57,9 @@ describe('MergeRequestItem', () => {
         const onOpenPipeline = vi.fn();
         render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <MergeRequestItem mr={testMergeRequest} onOpenPipeline={onOpenPipeline} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 
@@ -67,9 +86,9 @@ describe('MergeRequestItem', () => {
 
         const { container } = render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <MergeRequestItem mr={mr} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 
@@ -98,9 +117,9 @@ describe('MergeRequestItem', () => {
 
         const { container } = render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <MergeRequestItem mr={mr} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 
@@ -125,9 +144,9 @@ describe('MergeRequestItem', () => {
 
         const { container } = render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <MergeRequestItem mr={mr} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 
@@ -144,9 +163,9 @@ describe('MergeRequestItem', () => {
 
         render(
             <ThemeProvider>
-                <ActionList role="list">
+                <ul role="list">
                     <MergeRequestItem mr={mr} />
-                </ActionList>
+                </ul>
             </ThemeProvider>
         );
 

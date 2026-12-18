@@ -11,6 +11,7 @@ import { Account, PipelineProgressRow, TabId } from '../common/types';
 import { AppStatus } from './types';
 import { GlobalError } from '../common/errors';
 import { getConfiguration, mapLegacyDefaultTab, setCurrentAccountUuids } from '../common/storage';
+import { isGitlabDataUpdatedEvent } from '../common/messages';
 import { readForcedTabFromUrl } from './utils/createNewTab';
 
 import './style.css';
@@ -117,12 +118,7 @@ export const App = () => {
 
     useEffect(() => {
         const handleMessage = (message: unknown) => {
-            if (
-                typeof message === 'object' &&
-                message !== null &&
-                'type' in message &&
-                message.type === 'gitlabDataUpdated'
-            ) {
+            if (isGitlabDataUpdatedEvent(message)) {
                 fetchData();
             }
         };

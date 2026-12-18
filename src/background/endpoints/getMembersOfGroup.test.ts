@@ -38,12 +38,29 @@ describe('getMembersOfGroup', () => {
     it('uses the selected account instead of the first one', async () => {
         const members = await getMembersOfGroup(42, ACCOUNT_UUID);
         expect(members[0].id).toBe(testUser.id);
-        expect(gitlabMocks.groupMembersAll).toHaveBeenCalledWith(42);
+        expect(gitlabMocks.groupMembersAll).toHaveBeenCalledWith(42, { perPage: 100 });
     });
 
     it('throws when the account is missing', async () => {
         await expect(getMembersOfGroup(42, 'missing')).rejects.toThrow(
             'Could not find the GitLab account for this group.'
+        );
+    });
+
+    it('pages group merge requests and hides archived projects when configured', async () => {
+        await seedConfiguration({
+            accounts: [{ ...testAccount, hideArchivedProjectMergeRequests: true }]
+        });
+
+        await getMembersOfGroup(42, ACCOUNT_UUID);
+
+        expect(gitlabMocks.mergeRequestsAll).toHaveBeenCalledWith(
+            expect.objectContaining({
+                groupId: 42,
+                state: 'opened',
+                perPage: 100,
+                nonArchived: true
+            })
         );
     });
 });

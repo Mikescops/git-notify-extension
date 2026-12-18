@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { alarmsClear, alarmsCreate, resetBrowserMocks } from '../test/browser';
-import { ensureFetchAlarm, FETCH_ALARM_NAME, toPeriodInMinutes } from './schedule';
+import { ensureFetchAlarm, FETCH_ALARM_NAME, noteFetchOutcome, resetFetchBackoff, toPeriodInMinutes } from './schedule';
 
 describe('fetch alarm schedule', () => {
     beforeEach(() => {
         resetBrowserMocks();
+        resetFetchBackoff();
         vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
     });
 
@@ -50,6 +51,23 @@ describe('fetch alarm schedule', () => {
         expect(alarmsCreate).toHaveBeenCalledWith(FETCH_ALARM_NAME, {
             when: 1_001_000,
             periodInMinutes: 2
+        });
+    });
+
+    it('backs off after retryable failures and restores the configured rate', async () => {
+        await noteFetchOutcome(true, 60);
+
+        expect(alarmsCreate).toHaveBeenCalledWith(FETCH_ALARM_NAME, {
+            when: 1_001_000,
+            periodInMinutes: 2
+        });
+
+        alarmsCreate.mockClear();
+        await noteFetchOutcome(false, 60);
+
+        expect(alarmsCreate).toHaveBeenCalledWith(FETCH_ALARM_NAME, {
+            when: 1_001_000,
+            periodInMinutes: 1
         });
     });
 });

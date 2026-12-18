@@ -117,6 +117,7 @@ export interface Account {
     token: string;
     address: string;
     username?: string;
+    nickname?: string;
     draftInToReviewTab: boolean;
     hideArchivedProjectMergeRequests: boolean;
     projectDirectoryPrefix: string;
@@ -125,6 +126,7 @@ export interface Account {
 export interface AccountIdentity {
     accountUuid: string;
     accountHost: string;
+    accountOrigin?: string;
 }
 
 export interface MergeRequestWithAccount extends MergeRequestsDetails, AccountIdentity {}
@@ -138,4 +140,5 @@ export interface PickReviewerGroup {
     name: string;
     accountUuid: string;
     accountHost: string;
+    accountOrigin?: string;
 }

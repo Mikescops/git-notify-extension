@@ -40,13 +40,14 @@ export const filterToReviewDrafts = (
     return mergeRequests.filter((mr) => !mr.work_in_progress || !hideDrafts.has(mr.accountUuid));
 };
 
-type ListQueryTab = 'to_review' | 'under_review' | 'drafts' | 'issues';
+type ListQueryTab = 'to_review' | 'under_review' | 'drafts' | 'issues' | 'todo_list';
 
 const emptyListQueries = (): Record<ListQueryTab, ListQuery> => ({
     to_review: createEmptyListQuery(),
     under_review: createEmptyListQuery(),
     drafts: createEmptyListQuery(),
-    issues: createEmptyListQuery()
+    issues: createEmptyListQuery(),
+    todo_list: createEmptyListQuery()
 });
 
 export const Content = (props: Props) => {
@@ -158,7 +159,13 @@ export const Content = (props: Props) => {
         return (
             <>
                 {displayErrorsForCurrentTab()}
-                {(mrData.todos.length > 0 || !currentTabHasError) && <Todos todos={mrData.todos} />}
+                {(mrData.todos.length > 0 || !currentTabHasError) && (
+                    <Todos
+                        todos={mrData.todos}
+                        query={listQueries.todo_list}
+                        onQueryChange={(next) => updateListQuery('todo_list', next)}
+                    />
+                )}
             </>
         );
     }

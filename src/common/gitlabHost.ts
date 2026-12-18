@@ -1,12 +1,22 @@
 import { Account } from './types';
 
+export const normalizeGitlabAddress = (address: string): string => {
+    const trimmed = address.trim().replace(/\/$/, '');
+    if (!trimmed) {
+        return '';
+    }
+    if (!trimmed.startsWith('http')) {
+        return `https://${trimmed}`;
+    }
+    return trimmed;
+};
+
 export const hostFromAddress = (address: string): string => {
     if (!address) {
         return '';
     }
     try {
-        const withProtocol = address.startsWith('http') ? address : `https://${address}`;
-        return new URL(withProtocol).host;
+        return new URL(normalizeGitlabAddress(address)).host;
     } catch {
         return address.replace(/\/$/, '');
     }
@@ -17,15 +27,20 @@ export const originFromAddress = (address: string): string => {
         return '';
     }
     try {
-        const withProtocol = address.startsWith('http') ? address : `https://${address}`;
-        return new URL(withProtocol).origin;
+        return new URL(normalizeGitlabAddress(address)).origin;
     } catch {
         return address.replace(/\/$/, '');
     }
 };
 
-export const accountDisplayLabel = (account: Pick<Account, 'username' | 'address'>): string => {
+export const accountDisplayLabel = (account: Pick<Account, 'username' | 'address' | 'nickname'>): string => {
     const host = hostFromAddress(account.address);
+    if (account.nickname && host) {
+        return `${account.nickname} · ${host}`;
+    }
+    if (account.nickname) {
+        return account.nickname;
+    }
     if (account.username && host) {
         return `@${account.username} · ${host}`;
     }

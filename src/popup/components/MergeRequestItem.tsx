@@ -1,8 +1,11 @@
-import { Avatar, ActionList, Link, Label, Tooltip, Details, useDetails, IconButton, Button } from '@primer/react';
+import { Avatar, Link, Label, Tooltip, Details, useDetails, IconButton, Button } from '@primer/react';
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, PlusIcon } from '@primer/octicons-react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { AvatarWithTooltip, UserWithApproval } from './AvatarWithTooltip';
-import { calculateTimeElapsed, cleanupDescription, removeDuplicateObjectFromArray, renderMarkdown } from '../helpers';
+import { removeDuplicateObjectFromArray } from '../../common/dedup';
+import { absoluteGitlabUrl } from '../../common/gitlabUrl';
+import { calculateTimeElapsed, cleanupDescription, renderMarkdown } from '../helpers';
+import { InboxRow } from './InboxList';
 import { reviewStatusFromState, reviewStatusRank } from '../reviewerStatus';
 import { createNewTab } from '../utils/createNewTab';
 import { pipelinePreviewFromMergeRequest } from '../../common/pipelineProgress';
@@ -44,7 +47,10 @@ export const MergeRequestItem = ({ mr, showHost = false, onOpenPipeline }: Props
         .sort((a, b) => reviewStatusRank(b.reviewStatus) - reviewStatusRank(a.reviewStatus))
         .slice(0, 3);
 
-    const avatarsUI = avatars.map((assignee) => <AvatarWithTooltip assignee={assignee} key={assignee.id} />);
+    const origin = mr.accountOrigin || (mr.accountHost ? `https://${mr.accountHost}` : '');
+    const avatarsUI = avatars.map((assignee) => (
+        <AvatarWithTooltip assignee={assignee} origin={origin} key={assignee.id} />
+    ));
 
     const { getDetailsProps, open, setOpen } = useDetails({
         closeOnOutsideClick: true
@@ -61,7 +67,7 @@ export const MergeRequestItem = ({ mr, showHost = false, onOpenPipeline }: Props
     };
 
     return (
-        <ActionList.Item className={mrApproved ? 'mrApproved mrItem' : 'mrItem'}>
+        <InboxRow className={mrApproved ? 'mrApproved mrItem' : 'mrItem'}>
             <div className="itemRow">
                 <div className="itemMain">
                     <IconButton
@@ -87,7 +93,11 @@ export const MergeRequestItem = ({ mr, showHost = false, onOpenPipeline }: Props
                     <div className="itemMeta">
                         <Tooltip type="label" text={author.name || 'Author'} direction="e">
                             <TooltipTrigger className="inline-avatar">
-                                <Avatar src={author.avatar_url} size={20} className={'avatar-small'} />
+                                <Avatar
+                                    src={absoluteGitlabUrl(author.avatar_url, origin)}
+                                    size={20}
+                                    className={'avatar-small'}
+                                />
                             </TooltipTrigger>
                         </Tooltip>
                         <ProjectName
@@ -105,7 +115,11 @@ export const MergeRequestItem = ({ mr, showHost = false, onOpenPipeline }: Props
                             pipeline={mr.pipeline}
                             onOpen={onOpenPipeline ? openPipeline : undefined}
                         />
-                        <MergeBadge mergeStatus={mr.merge_status} mrApproved={Boolean(mr.approvals.approved)} />
+                        <MergeBadge
+                            mergeStatus={mr.merge_status}
+                            detailedMergeStatus={mr.detailed_merge_status}
+                            mrApproved={Boolean(mr.approvals.approved)}
+                        />
                         <Label
                             size="small"
                             variant={mr.blocking_discussions_resolved ? 'secondary' : undefined}
@@ -149,6 +163,6 @@ export const MergeRequestItem = ({ mr, showHost = false, onOpenPipeline }: Props
                     />
                 </Details>
             </div>
-        </ActionList.Item>
+        </InboxRow>
     );
 };

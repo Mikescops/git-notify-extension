@@ -15,7 +15,7 @@ export const defaultSendMessage = async (message: { type?: string }) => {
         return true;
     }
     if (message?.type === 'testAccount') {
-        return true;
+        return { ok: true, username: 'ada' };
     }
     if (message?.type === 'getProjectsList') {
         const emptyGroups: PickReviewerGroup[] = [];
@@ -92,6 +92,7 @@ export const alarmsCreate = vi.fn(
 export const alarmsClear = vi.fn(async (name: string) => alarmStore.delete(name));
 
 export const alarmsOnAlarmAddListener = vi.fn();
+export const commandsOnCommandAddListener = vi.fn();
 
 const localStorageData: Record<string, unknown> = {};
 
@@ -135,6 +136,21 @@ export const storageLocalRemove = vi.fn(async (keys: string | string[]) => {
     }
 });
 
+const grantedOrigins = new Set<string>();
+
+export const permissionsContains = vi.fn(async (permissions: { origins?: string[] }) => {
+    const origins = permissions.origins ?? [];
+    return origins.every((origin) => grantedOrigins.has(origin));
+});
+
+export const permissionsRequest = vi.fn(async (permissions: { origins?: string[] }) => {
+    const origins = permissions.origins ?? [];
+    for (const origin of origins) {
+        grantedOrigins.add(origin);
+    }
+    return true;
+});
+
 export const browserMock = {
     runtime: {
         sendMessage,
@@ -166,12 +182,21 @@ export const browserMock = {
             addListener: alarmsOnAlarmAddListener
         }
     },
+    commands: {
+        onCommand: {
+            addListener: commandsOnCommandAddListener
+        }
+    },
     storage: {
         local: {
             get: storageLocalGet,
             set: storageLocalSet,
             remove: storageLocalRemove
         }
+    },
+    permissions: {
+        contains: permissionsContains,
+        request: permissionsRequest
     }
 };
 
@@ -196,10 +221,25 @@ export const resetBrowserMocks = () => {
     alarmsCreate.mockClear();
     alarmsClear.mockClear();
     alarmsOnAlarmAddListener.mockClear();
+    commandsOnCommandAddListener.mockClear();
     alarmStore.clear();
     storageLocalGet.mockClear();
     storageLocalSet.mockClear();
     storageLocalRemove.mockClear();
+    permissionsContains.mockClear();
+    permissionsContains.mockImplementation(async (permissions: { origins?: string[] }) => {
+        const origins = permissions.origins ?? [];
+        return origins.every((origin) => grantedOrigins.has(origin));
+    });
+    permissionsRequest.mockClear();
+    permissionsRequest.mockImplementation(async (permissions: { origins?: string[] }) => {
+        const origins = permissions.origins ?? [];
+        for (const origin of origins) {
+            grantedOrigins.add(origin);
+        }
+        return true;
+    });
+    grantedOrigins.clear();
     for (const key of Object.keys(localStorageData)) {
         delete localStorageData[key];
     }

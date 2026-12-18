@@ -1,5 +1,6 @@
 import { fetchMRExtraInfo } from '../utils/fetchMRExtraInfo';
-import { removeDuplicateObjectFromArray } from '../../popup/helpers';
+import { removeDuplicateMergeRequests } from '../../common/dedup';
+import { wrapGitlabFetchError } from '../../common/httpError';
 import { initGitlabApi } from '../utils/initGitlabApi';
 import { IssueSchemaWithBasicLabels, MergeRequestSchemaWithBasicLabels, TodoSchema } from '@gitbeaker/rest';
 import { getAccountData } from '../../common/storage';
@@ -9,7 +10,7 @@ interface GetLatestDataFromGitLabParams {
     account: Account;
 }
 
-interface GetLatestDataFromGitLabResponse {
+export interface GetLatestDataFromGitLabResponse {
     mrReceivedDetails: MergeRequestsDetails[] | Error;
     mrToReview: number;
     mrGivenDetailsNoDraft: MergeRequestsDetails[] | Error;
@@ -21,6 +22,17 @@ interface GetLatestDataFromGitLabResponse {
     error?: Error;
 }
 
+const emptyResponse = (error: Error): GetLatestDataFromGitLabResponse => ({
+    mrReceivedDetails: [],
+    mrToReview: 0,
+    mrGivenDetailsNoDraft: [],
+    mrReviewed: 0,
+    myDrafts: [],
+    issues: [],
+    todos: [],
+    error
+});
+
 export const getLatestDataFromGitLab = async (
     params: GetLatestDataFromGitLabParams
 ): Promise<GetLatestDataFromGitLabResponse> => {
@@ -30,41 +42,34 @@ export const getLatestDataFromGitLab = async (
     try {
         gitlabApi = initGitlabApi({ account });
     } catch (error) {
-        return {
-            mrReceivedDetails: [],
-            mrToReview: 0,
-            mrGivenDetailsNoDraft: [],
-            mrReviewed: 0,
-            myDrafts: [],
-            issues: [],
-            todos: [],
-            error: new Error('Failed to initialize GitLab API: ' + (error as Error).message)
-        };
+        return emptyResponse(
+            await wrapGitlabFetchError(
+                error,
+                new Error('Failed to initialize GitLab API: ' + (error as Error).message),
+                account.address
+            )
+        );
     }
 
     let currentUser;
     try {
         currentUser = await gitlabApi.Users.showCurrentUser();
     } catch (error) {
-        return {
-            mrReceivedDetails: [],
-            mrToReview: 0,
-            mrGivenDetailsNoDraft: [],
-            mrReviewed: 0,
-            myDrafts: [],
-            issues: [],
-            todos: [],
-            error: new Error('Failed to fetch current user: ' + (error as Error).message)
-        };
+        return emptyResponse(
+            await wrapGitlabFetchError(
+                error,
+                new Error('Failed to fetch current user: ' + (error as Error).message),
+                account.address
+            )
+        );
     }
 
-    // Helper function for independent error handling in requests
-    const safeFetch = async <T>(fetchFn: () => Promise<T>, defaultValue: T | Error): Promise<T | Error> => {
+    const safeFetch = async <T>(fetchFn: () => Promise<T>, defaultValue: Error): Promise<T | Error> => {
         try {
             return await fetchFn();
         } catch (error) {
             console.error('Fetch failed:', error);
-            return defaultValue;
+            return wrapGitlabFetchError(error, defaultValue, account.address);
         }
     };
 
@@ -75,7 +80,6 @@ export const getLatestDataFromGitLab = async (
         ...(account.hideArchivedProjectMergeRequests ? { nonArchived: true } : {})
     };
 
-    // Fetch data with independent error handling
     const [mrAssigned, mrReceived, mrGiven, issues, todos] = await Promise.all([
         safeFetch(
             () =>
@@ -108,7 +112,8 @@ export const getLatestDataFromGitLab = async (
                     state: 'opened',
                     scope: 'assigned_to_me',
                     perPage: 100,
-                    maxPages: 5
+                    maxPages: 5,
+                    nonArchived: account.hideArchivedProjectMergeRequests
                 }) as Promise<IssueSchemaWithBasicLabels[]>,
             new Error('Failed to fetch issues')
         ),
@@ -121,29 +126,33 @@ export const getLatestDataFromGitLab = async (
     const previousData = await getAccountData(account.uuid);
     const previousDetails = [...previousData.mrReceived, ...previousData.mrGiven, ...previousData.myDrafts];
 
+    const receivedListError =
+        mrAssigned instanceof Error ? mrAssigned : mrReceived instanceof Error ? mrReceived : null;
+
     let receivedRequests: MergeRequestSchemaWithBasicLabels[] = [];
-    if (!(mrReceived instanceof Error) && !(mrAssigned instanceof Error)) {
-        receivedRequests = removeDuplicateObjectFromArray([...mrAssigned, ...mrReceived], 'iid').filter(
-            (merge) => merge.author.id !== currentUser.id
-        );
+    if (!receivedListError) {
+        receivedRequests = removeDuplicateMergeRequests([
+            ...(mrAssigned as MergeRequestSchemaWithBasicLabels[]),
+            ...(mrReceived as MergeRequestSchemaWithBasicLabels[])
+        ]).filter((merge) => merge.author.id !== currentUser.id);
     }
 
-    const receivedDetailsPromise =
-        !(mrReceived instanceof Error) && !(mrAssigned instanceof Error)
-            ? safeFetch(
-                () =>
-                    fetchMRExtraInfo({
-                        gitlabApi,
-                        mrList: receivedRequests,
-                        gitlabCE: account.gitlabCE,
-                        previousDetails
-                    }),
-                new Error('Failed to fetch extra MR Received details')
-            )
-            : Promise.resolve([] as MergeRequestsDetails[]);
+    const receivedDetailsPromise = receivedListError
+        ? Promise.resolve(receivedListError)
+        : safeFetch(
+            () =>
+                fetchMRExtraInfo({
+                    gitlabApi,
+                    mrList: receivedRequests,
+                    gitlabCE: account.gitlabCE,
+                    previousDetails
+                }),
+            new Error('Failed to fetch extra MR Received details')
+        );
 
-    const givenDetailsPromise = !(mrGiven instanceof Error)
-        ? safeFetch(
+    const givenDetailsPromise = mrGiven instanceof Error
+        ? Promise.resolve(mrGiven)
+        : safeFetch(
             () =>
                 fetchMRExtraInfo({
                     gitlabApi,
@@ -152,47 +161,45 @@ export const getLatestDataFromGitLab = async (
                     previousDetails
                 }),
             new Error('Failed to fetch extra MR Given details')
-        )
-        : Promise.resolve(mrGiven);
+        );
 
     const [mrReceivedDetailsResult, mrGivenDetails] = await Promise.all([
         receivedDetailsPromise,
         givenDetailsPromise
     ]);
 
-    // Process "MR Received" details if no error
     let mrReceivedDetails: MergeRequestsDetails[] | Error = mrReceivedDetailsResult;
     let mrToReview = 0;
-    if (!(mrReceivedDetails instanceof Error) && !(mrReceived instanceof Error) && !(mrAssigned instanceof Error)) {
+    if (!(mrReceivedDetails instanceof Error)) {
         mrReceivedDetails = mrReceivedDetails.filter(
             (mr) => account.draftInToReviewTab || (!account.draftInToReviewTab && !mr.work_in_progress)
         );
 
         mrReceivedDetails.forEach((mr) => {
-            if (!mr.approvals.user_has_approved) {
+            if (!mr.approvals?.user_has_approved) {
                 mrToReview += 1;
             }
         });
     }
 
-    // Process "MR Given" details if no error
-    let mrGivenDetailsNoDraft: MergeRequestsDetails[] | Error = [];
-    let myDrafts: MergeRequestsDetails[] | Error = [];
+    let mrGivenDetailsNoDraft: MergeRequestsDetails[] | Error;
+    let myDrafts: MergeRequestsDetails[] | Error;
     let mrReviewed = 0;
-    if (!(mrGiven instanceof Error)) {
-        if (!(mrGivenDetails instanceof Error)) {
-            mrGivenDetailsNoDraft = mrGivenDetails.filter((mr) => !mr.work_in_progress);
-            myDrafts = mrGivenDetails.filter((mr) => mr.work_in_progress);
+    if (mrGiven instanceof Error) {
+        mrGivenDetailsNoDraft = mrGiven;
+        myDrafts = mrGiven;
+    } else if (mrGivenDetails instanceof Error) {
+        mrGivenDetailsNoDraft = mrGivenDetails;
+        myDrafts = mrGivenDetails;
+    } else {
+        mrGivenDetailsNoDraft = mrGivenDetails.filter((mr) => !mr.work_in_progress);
+        myDrafts = mrGivenDetails.filter((mr) => mr.work_in_progress);
 
-            mrGivenDetailsNoDraft.forEach((mr) => {
-                if (mr.approvals.approved) {
-                    mrReviewed += 1;
-                }
-            });
-        } else {
-            mrGivenDetailsNoDraft = mrGivenDetails;
-            myDrafts = mrGivenDetails;
-        }
+        mrGivenDetailsNoDraft.forEach((mr) => {
+            if (mr.approvals.approved) {
+                mrReviewed += 1;
+            }
+        });
     }
 
     return {

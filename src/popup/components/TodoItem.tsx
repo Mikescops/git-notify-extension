@@ -1,9 +1,11 @@
 import { useCallback, useState, type MouseEvent } from 'react';
-import * as browser from 'webextension-polyfill';
-import { Avatar, ActionList, Label, Link, IconButton } from '@primer/react';
+import { Avatar, Label, Link, IconButton } from '@primer/react';
+import { sendBackgroundMessage } from '../../common/messages';
 import { CheckIcon } from '@primer/octicons-react';
+import { absoluteGitlabUrl } from '../../common/gitlabUrl';
 import { createNewTab } from '../utils/createNewTab';
 import { ErrorFlash } from './ErrorFlash';
+import { InboxRow } from './InboxList';
 import { TodoWithAccount } from '../../common/types';
 
 interface Props {
@@ -95,8 +97,7 @@ export const TodoItem = (props: Props) => {
             event.preventDefault();
             event.stopPropagation();
             setPending(true);
-            browser.runtime
-                .sendMessage({ type: 'setTodoAsDone', todoId: todo.id, accountUuid: todo.accountUuid })
+            sendBackgroundMessage({ type: 'setTodoAsDone', todoId: todo.id, accountUuid: todo.accountUuid })
                 .then(() => {
                     setError(undefined);
                     setVisibility(false);
@@ -108,9 +109,18 @@ export const TodoItem = (props: Props) => {
     );
 
     return (
-        <ActionList.Item className={visibility ? 'mrItem todoItem' : 'hidden'}>
+        <InboxRow className={visibility ? 'mrItem todoItem' : 'hidden'}>
             <div className="todoRow">
-                <Avatar src={todo.author.avatar_url} alt="" square size={28} className="todoAvatar" />
+                <Avatar
+                    src={absoluteGitlabUrl(
+                        todo.author.avatar_url,
+                        todo.accountOrigin || (todo.accountHost ? `https://${todo.accountHost}` : '')
+                    )}
+                    alt=""
+                    square
+                    size={28}
+                    className="todoAvatar"
+                />
                 <div className="todoContent">
                     <div className="todoHeadline">
                         <Link
@@ -153,6 +163,6 @@ export const TodoItem = (props: Props) => {
                     </>
                 ) : null}
             </div>
-        </ActionList.Item>
+        </InboxRow>
     );
 };
