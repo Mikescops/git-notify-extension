@@ -1,5 +1,5 @@
 import { initGitlabApi } from '../utils/initGitlabApi';
-import { removeDuplicateObjectFromArray } from '../../popup/helpers';
+import { removeDuplicateObjectFromArray } from '../../common/dedup';
 import { ExpandedMergeRequestSchema, MemberSchema } from '@gitbeaker/rest';
 import { getConfiguration } from '../../common/storage';
 import { GroupMember } from '../../common/types';
@@ -16,13 +16,17 @@ export const getMembersOfGroup = async (groupId: number, accountUuid?: string): 
     }
 
     const gitlabApi = initGitlabApi({ account });
-    const groupMembers = (await gitlabApi.GroupMembers.all(groupId)) as MemberSchema[];
+    const groupMembers = (await gitlabApi.GroupMembers.all(groupId, {
+        perPage: 100
+    })) as MemberSchema[];
     const groupMembersWithCount = groupMembers.map((member) => {
         return { ...member, mergeRequestsCount: 0 };
     });
     const groupMergeRequests = (await gitlabApi.MergeRequests.all({
         groupId,
-        state: 'opened'
+        state: 'opened',
+        perPage: 100,
+        ...(account.hideArchivedProjectMergeRequests ? { nonArchived: true } : {})
     })) as ExpandedMergeRequestSchema[];
 
     groupMergeRequests.forEach((mr) => {

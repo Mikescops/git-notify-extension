@@ -1,4 +1,4 @@
-import { hostFromAddress } from '../../common/gitlabHost';
+import { hostFromAddress, originFromAddress } from '../../common/gitlabHost';
 import { getConfiguration } from '../../common/storage';
 import { PickReviewerGroup } from '../../common/types';
 import { initGitlabApi } from '../utils/initGitlabApi';
@@ -18,11 +18,13 @@ export const getProjectsList = async (): Promise<PickReviewerGroup[]> => {
                     pagination: 'offset'
                 });
                 const accountHost = hostFromAddress(account.address);
+                const accountOrigin = originFromAddress(account.address);
                 return groups.map((group) => ({
                     id: group.id,
                     name: group.name,
                     accountUuid: account.uuid,
-                    accountHost
+                    accountHost,
+                    accountOrigin
                 }));
             } catch (error) {
                 console.error('Failed to fetch groups for pick reviewer:', error);

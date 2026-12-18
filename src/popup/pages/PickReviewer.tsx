@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Autocomplete, FormControl, Button, Text } from '@primer/react';
 import { PeopleIcon, SyncIcon } from '@primer/octicons-react';
-import * as browser from 'webextension-polyfill';
+import { sendBackgroundMessage } from '../../common/messages';
 import { AvatarWithTooltip } from '../components/AvatarWithTooltip';
 import { hasMultipleHosts } from '../../common/gitlabHost';
 import { GroupMember, PickReviewerGroup } from '../../common/types';
@@ -35,10 +35,10 @@ export const PickReviewer = () => {
     const [groups, setGroupsList] = useState<PickReviewerGroup[]>([]);
     const [membersOfGroup, setMembersOfGroup] = useState<GroupMember[]>([]);
     const [selectedMember, setSelectedMember] = useState<GroupMember>();
+    const [selectedOrigin, setSelectedOrigin] = useState<string>();
 
     useEffect(() => {
-        browser.runtime
-            .sendMessage({ type: 'getProjectsList' })
+        sendBackgroundMessage({ type: 'getProjectsList' })
             .then((response) => {
                 setGroupsList(response as PickReviewerGroup[]);
             })
@@ -65,12 +65,13 @@ export const PickReviewer = () => {
             return;
         }
         setLoadingMembers(true);
-        browser.runtime
-            .sendMessage({
-                type: 'getMembersOfGroup',
-                groupId: parsed.groupId,
-                accountUuid: parsed.accountUuid
-            })
+        const origin = groups.find((group) => group.accountUuid === parsed.accountUuid)?.accountOrigin;
+        setSelectedOrigin(origin);
+        sendBackgroundMessage({
+            type: 'getMembersOfGroup',
+            groupId: parsed.groupId,
+            accountUuid: parsed.accountUuid
+        })
             .then((response) => {
                 const members = response as GroupMember[];
                 setMembersOfGroup(members);
@@ -82,7 +83,7 @@ export const PickReviewer = () => {
                 console.error(error);
                 setLoadingMembers(false);
             });
-    }, []);
+    }, [groups]);
 
     const pickSomeone = (members: GroupMember[]) => {
         setSelectedMember(members[Math.floor(Math.random() * members.length)]);
@@ -129,7 +130,12 @@ export const PickReviewer = () => {
 
             {selectedMember ? (
                 <div className="pickResult">
-                    <AvatarWithTooltip assignee={selectedMember} direction="e" size={60} />{' '}
+                    <AvatarWithTooltip
+                        assignee={selectedMember}
+                        origin={selectedOrigin}
+                        direction="e"
+                        size={60}
+                    />{' '}
                     <div className="pickResultText">
                         <Text className="pickName">
                             <strong>{selectedMember.name}</strong> has been chosen

@@ -93,6 +93,8 @@ body {
     /* This is a fix for Chrome */
     overflow: overlay;
     /* Override default styles */
+    list-style: none;
+    margin: 0;
     padding: 6px 0 !important;
     min-height: 220px;
     max-height: 434px;
@@ -110,6 +112,9 @@ body {
 .mrItem {
     width: 100%;
     margin-inline: 0 !important;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    list-style: none;
 }
 
 .pipelineItem {

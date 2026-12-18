@@ -136,6 +136,21 @@ export const storageLocalRemove = vi.fn(async (keys: string | string[]) => {
     }
 });
 
+const grantedOrigins = new Set<string>();
+
+export const permissionsContains = vi.fn(async (permissions: { origins?: string[] }) => {
+    const origins = permissions.origins ?? [];
+    return origins.every((origin) => grantedOrigins.has(origin));
+});
+
+export const permissionsRequest = vi.fn(async (permissions: { origins?: string[] }) => {
+    const origins = permissions.origins ?? [];
+    for (const origin of origins) {
+        grantedOrigins.add(origin);
+    }
+    return true;
+});
+
 export const browserMock = {
     runtime: {
         sendMessage,
@@ -178,6 +193,10 @@ export const browserMock = {
             set: storageLocalSet,
             remove: storageLocalRemove
         }
+    },
+    permissions: {
+        contains: permissionsContains,
+        request: permissionsRequest
     }
 };
 
@@ -207,6 +226,20 @@ export const resetBrowserMocks = () => {
     storageLocalGet.mockClear();
     storageLocalSet.mockClear();
     storageLocalRemove.mockClear();
+    permissionsContains.mockClear();
+    permissionsContains.mockImplementation(async (permissions: { origins?: string[] }) => {
+        const origins = permissions.origins ?? [];
+        return origins.every((origin) => grantedOrigins.has(origin));
+    });
+    permissionsRequest.mockClear();
+    permissionsRequest.mockImplementation(async (permissions: { origins?: string[] }) => {
+        const origins = permissions.origins ?? [];
+        for (const origin of origins) {
+            grantedOrigins.add(origin);
+        }
+        return true;
+    });
+    grantedOrigins.clear();
     for (const key of Object.keys(localStorageData)) {
         delete localStorageData[key];
     }

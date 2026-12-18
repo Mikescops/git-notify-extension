@@ -50,7 +50,7 @@ const margaret = {
     id: 4,
     name: 'Margaret Hamilton',
     username: 'margaret',
-    avatar_url: avatarUrl(4, 'margaret'),
+    avatar_url: '/uploads/-/system/user/avatar/4/margaret.png',
     state: 'active',
     web_url: 'https://gitlab.example.com/margaret'
 };

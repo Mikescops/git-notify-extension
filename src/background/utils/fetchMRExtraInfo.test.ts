@@ -135,4 +135,63 @@ describe('fetchMRExtraInfo', () => {
         expect(maxInFlight).toBeLessThanOrEqual(MR_EXTRA_INFO_CONCURRENCY);
         expect(gitlabApi.MergeRequests.show).toHaveBeenCalledTimes(mrList.length);
     });
+
+    it('skips show when the list payload already has a pipeline', async () => {
+        const listed = mergeRequest({
+            pipeline: {
+                id: 55,
+                project_id: 1,
+                status: 'success',
+                ref: 'main',
+                web_url: 'https://example',
+                updated_at: '2026-12-18T11:00:00.000Z'
+            }
+        });
+
+        await fetchMRExtraInfo({
+            gitlabApi: gitlabApi as never,
+            gitlabCE: false,
+            mrList: [listed] as never
+        });
+
+        expect(gitlabApi.MergeRequests.show).not.toHaveBeenCalled();
+        expect(gitlabApi.MergeRequestApprovals.showConfiguration).toHaveBeenCalled();
+    });
+
+    it('reuses previous pipeline details when the merge request has not changed', async () => {
+        const previous = {
+            ...mergeRequest({
+                pipeline: {
+                    id: 55,
+                    project_id: 1,
+                    status: 'success',
+                    ref: 'main',
+                    web_url: 'https://example',
+                    updated_at: '2026-12-18T11:00:00.000Z'
+                }
+            }),
+            approvals: { user_has_approved: false, approved: false, approved_by: [] },
+            reviewerStates: []
+        } as unknown as MergeRequestsDetails;
+
+        await fetchMRExtraInfo({
+            gitlabApi: gitlabApi as never,
+            gitlabCE: false,
+            mrList: [mergeRequest()] as never,
+            previousDetails: [previous]
+        });
+
+        expect(gitlabApi.MergeRequests.show).not.toHaveBeenCalled();
+    });
+
+    it('skips approvals on GitLab CE', async () => {
+        await fetchMRExtraInfo({
+            gitlabApi: gitlabApi as never,
+            gitlabCE: true,
+            mrList: [mergeRequest()] as never
+        });
+
+        expect(gitlabApi.MergeRequestApprovals.showConfiguration).not.toHaveBeenCalled();
+        expect(gitlabApi.MergeRequests.show).toHaveBeenCalled();
+    });
 });

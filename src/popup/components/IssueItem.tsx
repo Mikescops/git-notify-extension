@@ -1,8 +1,10 @@
-import { Avatar, ActionList, Link, Label, Tooltip, Button, Details, IconButton, useDetails } from '@primer/react';
+import { Avatar, Link, Label, Tooltip, Button, Details, IconButton, useDetails } from '@primer/react';
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, PlusIcon } from '@primer/octicons-react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { AvatarWithTooltip } from './AvatarWithTooltip';
+import { absoluteGitlabUrl } from '../../common/gitlabUrl';
 import { calculateTimeElapsed, cleanupDescription, renderMarkdown } from '../helpers';
+import { InboxRow } from './InboxList';
 import { createNewTab } from '../utils/createNewTab';
 import { ProjectName } from './ProjectName';
 import { UserSchema } from '@gitbeaker/rest';
@@ -15,6 +17,7 @@ interface Props {
 
 export const IssueItem = ({ issue, showHost = false }: Props) => {
     const timeElapsed = calculateTimeElapsed(issue.created_at);
+    const origin = issue.accountOrigin || (issue.accountHost ? `https://${issue.accountHost}` : '');
 
     const author = issue.author as UserSchema;
     const assignees = issue.assignees as UserSchema[];
@@ -22,7 +25,7 @@ export const IssueItem = ({ issue, showHost = false }: Props) => {
         assignees &&
         assignees.slice(0, 3).map((assigneeRaw) => {
             const assignee = assigneeRaw as UserSchema;
-            return <AvatarWithTooltip assignee={assignee} key={assignee.id} />;
+            return <AvatarWithTooltip assignee={assignee} origin={origin} key={assignee.id} />;
         });
     const labels = issue.labels?.map((label) => {
         return (
@@ -37,7 +40,7 @@ export const IssueItem = ({ issue, showHost = false }: Props) => {
     });
 
     return (
-        <ActionList.Item className={'mrItem'}>
+        <InboxRow className={'mrItem'}>
             <div className="itemRow">
                 <div className="itemMain">
                     <IconButton
@@ -63,7 +66,11 @@ export const IssueItem = ({ issue, showHost = false }: Props) => {
                     <div className="itemMeta">
                         <Tooltip type="label" text={author.name} direction="e">
                             <TooltipTrigger className="inline-avatar">
-                                <Avatar src={author.avatar_url} size={20} className={'avatar-small'} />
+                                <Avatar
+                                    src={absoluteGitlabUrl(author.avatar_url, origin)}
+                                    size={20}
+                                    className={'avatar-small'}
+                                />
                             </TooltipTrigger>
                         </Tooltip>
                         <ProjectName
@@ -111,6 +118,6 @@ export const IssueItem = ({ issue, showHost = false }: Props) => {
                     </div>
                 </Details>
             </div>
-        </ActionList.Item>
+        </InboxRow>
     );
 };

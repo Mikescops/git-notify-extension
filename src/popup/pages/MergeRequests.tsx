@@ -1,6 +1,6 @@
 import { useMemo, type JSX } from 'react';
-import { ActionList } from '@primer/react';
 import { EmptyItems } from '../components/EmptyItems';
+import { InboxList } from '../components/InboxList';
 import { ListToolbar } from '../components/ListToolbar';
 import { MergeRequestItem } from '../components/MergeRequestItem';
 import { hasMultipleHosts } from '../../common/gitlabHost';
@@ -57,7 +57,7 @@ export const MergeRequests = (props: Props): JSX.Element => {
                     <p className="emptyCopy">No matching merge requests</p>
                 </div>
             ) : (
-                <ActionList className={listClass} role="list" variant="full">
+                <InboxList className={listClass}>
                     {visible.map((mr) => (
                         <MergeRequestItem
                             mr={mr}
@@ -66,7 +66,7 @@ export const MergeRequests = (props: Props): JSX.Element => {
                             onOpenPipeline={onOpenPipeline}
                         />
                     ))}
-                </ActionList>
+                </InboxList>
             )}
         </>
     );

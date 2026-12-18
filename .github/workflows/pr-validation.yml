@@ -44,6 +44,8 @@ jobs:
             - name: Install dependencies
               run: pnpm install
 
+            - run: pnpm run lint
+
             - run: pnpm test
 
             - run: pnpm run build:prod
@@ -55,8 +57,6 @@ jobs:
               run: pnpm exec playwright test
               env:
                   PLAYWRIGHT_EXTENSION_PATH: dist/mv3
-
-            - run: pnpm run lint
 
             - name: Upload screenshots
               if: always()

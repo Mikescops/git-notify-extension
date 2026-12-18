@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_UUID, testAccount, testIssue, testMergeRequest, testTodo } from '../../test/fixtures';
 import { resetBrowserMocks } from '../../test/browser';
 import { resetStorage, seedAccountData, seedConfiguration } from '../../test/storage';
+import * as storage from '../../common/storage';
 import { getMergeRequestList } from './mergeRequestDownloader';
 
 const OTHER_UUID = 'other-account-uuid';
@@ -54,7 +55,22 @@ describe('getMergeRequestList', () => {
         });
         expect(merged.todos[0]).toMatchObject({
             accountUuid: ACCOUNT_UUID,
-            accountHost: 'gitlab.example.com'
+            accountHost: 'gitlab.example.com',
+            accountOrigin: 'https://gitlab.example.com'
         });
+    });
+
+    it('throws when configuration cannot be read', async () => {
+        await seedConfiguration({ accounts: [] });
+
+        await expect(getMergeRequestList()).rejects.toThrow('No accounts configured');
+    });
+
+    it('rethrows storage failures', async () => {
+        vi.spyOn(storage, 'getConfiguration').mockRejectedValue(new Error('IndexedDB unavailable'));
+
+        await expect(getMergeRequestList()).rejects.toThrow('IndexedDB unavailable');
+
+        vi.restoreAllMocks();
     });
 });

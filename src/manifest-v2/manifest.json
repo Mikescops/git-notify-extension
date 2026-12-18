@@ -25,6 +25,7 @@
     },
     "web_accessible_resources": ["assets/*"],
     "permissions": ["storage", "alarms"],
+    "optional_permissions": ["https://*/*", "http://*/*"],
     "commands": {
         "_execute_browser_action": {
             "suggested_key": {

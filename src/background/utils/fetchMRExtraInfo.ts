@@ -5,7 +5,7 @@ import {
     MergeRequestSchemaWithBasicLabels
 } from '@gitbeaker/rest';
 import { GitLabIsCE } from '../../common/errors';
-import { mapPool } from '../../common/pipelineProgress';
+import { mapPool, pipelineFromMergeRequest } from '../../common/pipelineProgress';
 import { GitlabAPI, MergeRequestsDetails } from '../../common/types';
 
 export const MR_EXTRA_INFO_CONCURRENCY = 4;
@@ -66,10 +66,21 @@ export const fetchMRExtraInfo = async (params: FetchMRExtraInfoParams): Promise<
     const previousByKey = new Map(previousDetails.map((mr) => [mrKey(mr), mr]));
 
     const mrDetails = await mapPool(mrList, MR_EXTRA_INFO_CONCURRENCY, async (mr) => {
-        const mrDetailsRequest = gitlabApi.MergeRequests.show(
-            mr.project_id,
-            mr.iid
-        ) as Promise<ExpandedMergeRequestSchema>;
+        const previous = previousByKey.get(mrKey(mr));
+        const listHasPipeline = Boolean(
+            pipelineFromMergeRequest(mr as unknown as Pick<MergeRequestsDetails, 'pipeline' | 'head_pipeline'>)
+        );
+        const reusableDetails =
+            previous &&
+            previous.updated_at === mr.updated_at &&
+            Boolean(pipelineFromMergeRequest(previous))
+                ? previous
+                : undefined;
+        const mrDetailsRequest = listHasPipeline
+            ? Promise.resolve(mr as ExpandedMergeRequestSchema)
+            : reusableDetails
+                ? Promise.resolve(reusableDetails)
+                : (gitlabApi.MergeRequests.show(mr.project_id, mr.iid) as Promise<ExpandedMergeRequestSchema>);
 
         const reusedReviewerStates = cachedReviewerStates(mr, previousByKey);
         let reviewerStatesRequest: Promise<MergeRequestReviewerSchema[]> = Promise.resolve([]);

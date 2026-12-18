@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import * as browser from 'webextension-polyfill';
 import { getConfiguration } from '../../common/storage';
+import { sendBackgroundMessage, type BackgroundRequest } from '../../common/messages';
 import {
     getCurrentAccountUuids,
     peekGitlabQueryCache,
@@ -10,7 +10,7 @@ import {
 
 interface UseGitlabQueryOptions<T> {
     cacheKey: string;
-    message: { type: string } & Record<string, unknown>;
+    message: BackgroundRequest;
     fallback: T;
     params?: Record<string, unknown>;
     refreshKey?: number | string;
@@ -63,7 +63,7 @@ export const useGitlabQuery = <T,>(options: UseGitlabQueryOptions<T>): UseGitlab
             }
 
             try {
-                const response = (await browser.runtime.sendMessage(message)) as T | undefined;
+                const response = (await sendBackgroundMessage(message)) as T | undefined;
                 if (cancelled) {
                     return;
                 }

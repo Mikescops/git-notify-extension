@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Account } from '../../common/types';
 import { testAccount, testUser } from '../../test/fixtures';
+import { resetStorage } from '../../test/storage';
 import { getLatestDataFromGitLab } from './getLatestDataFromGitLab';
 
 const gitlabMocks = vi.hoisted(() => ({
@@ -26,11 +27,12 @@ vi.mock('../utils/fetchMRExtraInfo', () => ({
 const mergeRequestCalls = () => gitlabMocks.mergeRequestsAll.mock.calls.map(([options]) => options);
 
 describe('getLatestDataFromGitLab', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
         gitlabMocks.mergeRequestsAll.mockReset();
         gitlabMocks.showCurrentUser.mockReset();
         gitlabMocks.issuesAll.mockReset();
         gitlabMocks.todosAll.mockReset();
+        await resetStorage();
 
         gitlabMocks.showCurrentUser.mockResolvedValue(testUser);
         gitlabMocks.mergeRequestsAll.mockResolvedValue([]);
@@ -74,5 +76,74 @@ describe('getLatestDataFromGitLab', () => {
                 nonArchived: true
             })
         ]);
+        expect(gitlabMocks.issuesAll).toHaveBeenCalledWith(
+            expect.objectContaining({
+                nonArchived: true
+            })
+        );
+    });
+
+    it('asks issues to include archived projects when the setting is off', async () => {
+        await getLatestDataFromGitLab({ account: testAccount });
+
+        expect(gitlabMocks.issuesAll).toHaveBeenCalledWith(
+            expect.objectContaining({
+                nonArchived: false
+            })
+        );
+    });
+
+    it('keeps merge requests that share an iid across projects', async () => {
+        const assigned = {
+            id: 101,
+            iid: 7,
+            project_id: 1,
+            author: { id: 2 },
+            title: 'Frontend',
+            approvals: { user_has_approved: false, approved: false, approved_by: [] }
+        };
+        const received = {
+            id: 202,
+            iid: 7,
+            project_id: 2,
+            author: { id: 2 },
+            title: 'Backend',
+            approvals: { user_has_approved: false, approved: false, approved_by: [] }
+        };
+        gitlabMocks.mergeRequestsAll.mockImplementation(async (options: { scope?: string }) => {
+            if (options.scope === 'assigned_to_me') {
+                return [assigned];
+            }
+            if (options.scope === 'all') {
+                return [received];
+            }
+            return [];
+        });
+
+        const result = await getLatestDataFromGitLab({ account: testAccount });
+
+        expect(result.mrReceivedDetails).toEqual([assigned, received]);
+    });
+
+    it('returns a todos error without failing the other lists', async () => {
+        gitlabMocks.todosAll.mockRejectedValue(new Error('500'));
+
+        const result = await getLatestDataFromGitLab({ account: testAccount });
+
+        expect(result.todos).toBeInstanceOf(Error);
+        expect(result.issues).toEqual([]);
+        expect(result.error).toBeUndefined();
+        expect(result.username).toBe('ada');
+    });
+
+    it('returns an issues error without failing the other lists', async () => {
+        gitlabMocks.issuesAll.mockRejectedValue(new Error('500'));
+
+        const result = await getLatestDataFromGitLab({ account: testAccount });
+
+        expect(result.issues).toBeInstanceOf(Error);
+        expect(result.todos).toEqual([]);
+        expect(result.error).toBeUndefined();
+        expect(result.username).toBe('ada');
     });
 });

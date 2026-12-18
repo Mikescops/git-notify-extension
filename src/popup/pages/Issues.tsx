@@ -1,6 +1,6 @@
 import { useMemo, type JSX } from 'react';
-import { ActionList } from '@primer/react';
 import { EmptyItems } from '../components/EmptyItems';
+import { InboxList } from '../components/InboxList';
 import { IssueItem } from '../components/IssueItem';
 import { ListToolbar } from '../components/ListToolbar';
 import { hasMultipleHosts } from '../../common/gitlabHost';
@@ -44,11 +44,11 @@ export const Issues = (props: Props): JSX.Element => {
                     <p className="emptyCopy">No matching issues</p>
                 </div>
             ) : (
-                <ActionList className={listClass} role="list" variant="full">
+                <InboxList className={listClass}>
                     {visible.map((issue) => (
                         <IssueItem issue={issue} key={`${issue.accountUuid}-${issue.id}`} showHost={showHost} />
                     ))}
-                </ActionList>
+                </InboxList>
             )}
         </>
     );

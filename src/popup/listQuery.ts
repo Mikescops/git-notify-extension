@@ -5,7 +5,7 @@ export type ListSort = 'default' | 'age_newest' | 'age_oldest' | 'updated_newest
 
 export type DraftFilter = 'any' | 'draft' | 'not_draft';
 export type ApprovedFilter = 'any' | 'approved' | 'not_approved';
-export type ListQueryKind = 'mergeRequest' | 'issue';
+export type ListQueryKind = 'mergeRequest' | 'issue' | 'todo';
 
 export interface ListQuery {
     query: string;
@@ -20,6 +20,7 @@ export interface ListQuery {
 
 export interface ListQueryItem {
     title: string;
+    body?: string;
     created_at: string;
     updated_at?: string | null;
     labels?: unknown;
@@ -62,7 +63,7 @@ export const projectPathFromReference = (reference?: string | null): string => {
     if (!reference) {
         return '';
     }
-    return reference.replace(/[#!]\d+$/, '');
+    return reference.replace(/[#!&]\d+$/, '');
 };
 
 export const normalizeLabels = (labels: unknown): string[] => {
@@ -132,7 +133,7 @@ const itemHaystack = (item: ListQueryItem): string => {
     const labels = normalizeLabels(item.labels).join(' ');
     const authorName = `${item.author?.name ?? ''} ${item.author?.username ?? ''}`;
     const projectPath = projectPathFromReference(item.references?.full);
-    return `${item.title} ${authorName} ${item.references?.full ?? ''} ${projectPath} ${
+    return `${item.title} ${item.body ?? ''} ${authorName} ${item.references?.full ?? ''} ${projectPath} ${
         item.source_branch ?? ''
     } ${labels}`.toLowerCase();
 };

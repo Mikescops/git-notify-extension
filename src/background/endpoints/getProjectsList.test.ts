@@ -42,14 +42,23 @@ describe('getProjectsList', () => {
                 id: 1,
                 name: 'Frontend',
                 accountUuid: ACCOUNT_UUID,
-                accountHost: 'gitlab.example.com'
+                accountHost: 'gitlab.example.com',
+                accountOrigin: 'https://gitlab.example.com'
             },
             {
                 id: 1,
                 name: 'Backend',
                 accountUuid: 'other-account',
-                accountHost: 'gitlab.company.com'
+                accountHost: 'gitlab.company.com',
+                accountOrigin: 'https://gitlab.company.com'
             }
         ]);
+        expect(gitlabMocks.groupsAll).toHaveBeenCalledWith(
+            expect.objectContaining({
+                perPage: 100,
+                pagination: 'offset',
+                topLevelOnly: true
+            })
+        );
     });
 });

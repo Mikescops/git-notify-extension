@@ -108,6 +108,7 @@ describe('Options App', () => {
 
         expect(await screen.findByText('New account')).toBeInTheDocument();
         expect(screen.queryByText(/Uuid:/)).not.toBeInTheDocument();
+        expect(screen.getByRole('checkbox', { name: 'Hide items from archived projects' })).toBeChecked();
     });
 
     it('hides a tab and persists hiddenTabs', async () => {
@@ -166,14 +167,14 @@ describe('Options App', () => {
         expect(within(popupTabs).getByRole('checkbox', { name: 'Pick' })).toBeEnabled();
     });
 
-    it('keeps the archived MR filter off by default and persists when toggled', async () => {
+    it('keeps a stored archived filter off and persists when toggled', async () => {
         await seedConfiguration({ accounts: [testAccount] });
         const { App } = await import('./App');
         const user = userEvent.setup();
         render(<App />);
 
         const checkbox = await screen.findByRole('checkbox', {
-            name: 'Hide merge requests from archived projects'
+            name: 'Hide items from archived projects'
         });
         expect(checkbox).not.toBeChecked();
 
@@ -204,12 +205,32 @@ describe('Options App', () => {
 
         const nickname = await screen.findByRole('textbox', { name: 'gitlab-nickname' });
         fireEvent.change(nickname, { target: { value: 'Work' } });
+        expect(await screen.findByText('Work · gitlab.example.com')).toBeInTheDocument();
+
+        fireEvent.blur(nickname);
 
         await waitFor(async () => {
             const settings = await getConfiguration(['accounts']);
             expect(settings.accounts[0].nickname).toBe('Work');
         });
-        expect(await screen.findByText('Work · gitlab.example.com')).toBeInTheDocument();
+    });
+
+    it('persists the token before testing the connection', async () => {
+        await seedConfiguration({ accounts: [testAccount] });
+        const { App } = await import('./App');
+        const user = userEvent.setup();
+        render(<App />);
+
+        const token = await screen.findByLabelText('gitlab-token');
+        fireEvent.change(token, { target: { value: 'glpat-new' } });
+        expect((await getConfiguration(['accounts'])).accounts[0].token).toBe(testAccount.token);
+
+        await user.click(screen.getByRole('button', { name: 'Test connection' }));
+
+        await waitFor(async () => {
+            expect((await getConfiguration(['accounts'])).accounts[0].token).toBe('glpat-new');
+        });
+        expect(sendMessage).toHaveBeenCalledWith({ type: 'testAccount', accountUuid: testAccount.uuid });
     });
 
     it('shows the logged-in user after a successful connection test', async () => {
@@ -223,6 +244,23 @@ describe('Options App', () => {
         expect(await screen.findByText('Connected as @ada')).toBeInTheDocument();
         expect(await screen.findByText('@ada · gitlab.example.com')).toBeInTheDocument();
         expect(sendMessage).toHaveBeenCalledWith({ type: 'testAccount', accountUuid: testAccount.uuid });
+    });
+
+    it('saves the token on blur rather than every keystroke', async () => {
+        await seedConfiguration({ accounts: [testAccount] });
+        const { App } = await import('./App');
+        render(<App />);
+
+        const token = await screen.findByLabelText('gitlab-token');
+        fireEvent.change(token, { target: { value: 'glpat-new' } });
+
+        expect((await getConfiguration(['accounts'])).accounts[0].token).toBe(testAccount.token);
+
+        fireEvent.blur(token);
+
+        await waitFor(async () => {
+            expect((await getConfiguration(['accounts'])).accounts[0].token).toBe('glpat-new');
+        });
     });
 
     it('asks for confirmation before removing an account', async () => {

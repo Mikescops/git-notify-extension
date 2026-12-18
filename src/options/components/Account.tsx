@@ -1,4 +1,3 @@
-import * as browser from 'webextension-polyfill';
 import { useState } from 'react';
 import {
     InfoIcon,
@@ -22,6 +21,8 @@ import {
 } from '@primer/react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { accountDisplayLabel } from '../../common/gitlabHost';
+import { ensureGitlabHostPermission } from '../../common/hostPermission';
+import { sendBackgroundMessage } from '../../common/messages';
 import { Account } from '../../common/types';
 import { updateAccountConfiguration } from '../../common/storage';
 
@@ -48,9 +49,23 @@ export const AccountConfiguration = (props: Props) => {
 
     const [account, setAccount] = useState<Account>(props.account);
 
-    const setAccountConfiguration = async (data: Partial<Account>) => {
+    const persistAccount = async (data: Partial<Account>) => {
         await updateAccountConfiguration(props.accountIndex, data);
-        setAccount({ ...account, ...data });
+        setAccount((current) => ({ ...current, ...data }));
+    };
+
+    const setAccountDraft = (data: Partial<Account>) => {
+        setAccount((current) => ({ ...current, ...data }));
+    };
+
+    const persistTextField = (key: 'token' | 'address' | 'nickname' | 'projectDirectoryPrefix') => {
+        return async (event: React.FocusEvent<HTMLInputElement>) => {
+            const value = event.target.value;
+            await persistAccount({ [key]: value } as Partial<Account>);
+            if (key === 'address') {
+                void ensureGitlabHostPermission(value);
+            }
+        };
     };
 
     const parseTestResult = (value: unknown): TestAccountResult => {
@@ -64,15 +79,25 @@ export const AccountConfiguration = (props: Props) => {
         };
     };
 
-    const testConnection = (accountUuid: string) => {
-        browser.runtime.sendMessage({ type: 'testAccount', accountUuid }).then((value: unknown) => {
+    const testConnection = async (accountUuid: string) => {
+        try {
+            await persistAccount({
+                token: account.token,
+                address: account.address,
+                nickname: account.nickname,
+                projectDirectoryPrefix: account.projectDirectoryPrefix
+            });
+            await ensureGitlabHostPermission(account.address);
+            const value = await sendBackgroundMessage({ type: 'testAccount', accountUuid });
             const result = parseTestResult(value);
             setTestSuccess(result.ok);
             if (result.ok && result.username) {
                 setConnectedUsername(result.username);
                 setAccount((current) => ({ ...current, username: result.username }));
             }
-        });
+        } catch {
+            setTestSuccess(false);
+        }
     };
 
     const successMessage = connectedUsername
@@ -92,7 +117,8 @@ export const AccountConfiguration = (props: Props) => {
                     name="gitlab-nickname"
                     value={account.nickname ?? ''}
                     placeholder="Work"
-                    onChange={(e) => setAccountConfiguration({ nickname: e.target.value })}
+                    onChange={(e) => setAccountDraft({ nickname: e.target.value })}
+                    onBlur={persistTextField('nickname')}
                     aria-label="gitlab-nickname"
                     className="fullWidthInput"
                 />
@@ -115,7 +141,8 @@ export const AccountConfiguration = (props: Props) => {
                     name="gitlab-token"
                     value={account.token}
                     placeholder="<your_token_here>"
-                    onChange={(e) => setAccountConfiguration({ token: e.target.value })}
+                    onChange={(e) => setAccountDraft({ token: e.target.value })}
+                    onBlur={persistTextField('token')}
                     aria-label="gitlab-token"
                     className="fullWidthInput"
                 />
@@ -135,7 +162,8 @@ export const AccountConfiguration = (props: Props) => {
                     name="gitlab-address"
                     value={account.address}
                     placeholder="<host_address_here>"
-                    onChange={(e) => setAccountConfiguration({ address: e.target.value })}
+                    onChange={(e) => setAccountDraft({ address: e.target.value })}
+                    onBlur={persistTextField('address')}
                     aria-label="gitlab-address"
                     className="fullWidthInput"
                 />
@@ -146,7 +174,7 @@ export const AccountConfiguration = (props: Props) => {
                     type="checkbox"
                     name="gitlabCE"
                     value="GitLab CE Mode"
-                    onChange={(e) => setAccountConfiguration({ gitlabCE: e.target.checked })}
+                    onChange={(e) => persistAccount({ gitlabCE: e.target.checked })}
                     checked={account.gitlabCE}
                 />
                 <FormControl.Caption>(approvals are a premium feature)</FormControl.Caption>
@@ -157,7 +185,7 @@ export const AccountConfiguration = (props: Props) => {
                     type="checkbox"
                     name="draftInToReviewTab"
                     value="View draft in To Review tab"
-                    onChange={(e) => setAccountConfiguration({ draftInToReviewTab: e.target.checked })}
+                    onChange={(e) => persistAccount({ draftInToReviewTab: e.target.checked })}
                     checked={account.draftInToReviewTab}
                 />
                 <FormControl.Caption>
@@ -165,18 +193,17 @@ export const AccountConfiguration = (props: Props) => {
                 </FormControl.Caption>
             </FormControl>
             <FormControl>
-                <FormControl.Label>Hide merge requests from archived projects</FormControl.Label>
+                <FormControl.Label>Hide items from archived projects</FormControl.Label>
                 <Checkbox
                     type="checkbox"
                     name="hideArchivedProjectMergeRequests"
-                    value="Hide merge requests from archived projects"
-                    onChange={(e) =>
-                        setAccountConfiguration({ hideArchivedProjectMergeRequests: e.target.checked })
-                    }
+                    value="Hide items from archived projects"
+                    onChange={(e) => persistAccount({ hideArchivedProjectMergeRequests: e.target.checked })}
                     checked={account.hideArchivedProjectMergeRequests}
                 />
                 <FormControl.Caption>
-                    (merge requests in archived projects are ignored when checked)
+                    (merge requests and issues from archived projects are ignored when checked. To-dos cannot be
+                    filtered this way.)
                 </FormControl.Caption>
             </FormControl>
             <div className="accountCardWide">
@@ -202,7 +229,8 @@ export const AccountConfiguration = (props: Props) => {
                         name="project-directory-prefix"
                         value={account.projectDirectoryPrefix}
                         placeholder="teams/code/projects/"
-                        onChange={(e) => setAccountConfiguration({ projectDirectoryPrefix: e.target.value })}
+                        onChange={(e) => setAccountDraft({ projectDirectoryPrefix: e.target.value })}
+                        onBlur={persistTextField('projectDirectoryPrefix')}
                         aria-label="project-directory-prefix"
                         className="fullWidthInput"
                     />

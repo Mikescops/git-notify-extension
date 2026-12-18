@@ -49,6 +49,8 @@ Remap these in the browser’s extension shortcut settings (`chrome://extensions
 
 Give the token the `api` scope so you can mark to-dos as done. `read_api` is enough to list merge requests, issues, and to-dos. Test connection can succeed with `read_api`, but **Done** will fail.
 
+Self-hosted GitLab needs a host permission for the instance origin. Open Options, save the host, and click **Test connection** so the browser can grant access.
+
 ## Screenshots
 
 <p align="center">

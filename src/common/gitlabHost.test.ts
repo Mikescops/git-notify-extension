@@ -3,9 +3,16 @@ import {
     accountDisplayLabel,
     hasMultipleHosts,
     hostFromAddress,
+    normalizeGitlabAddress,
     originFromAddress,
     uniqueAccountHosts
 } from './gitlabHost';
+
+describe('normalizeGitlabAddress', () => {
+    it('adds https and strips a trailing slash', () => {
+        expect(normalizeGitlabAddress('gitlab.example.com/')).toBe('https://gitlab.example.com');
+    });
+});
 
 describe('hostFromAddress', () => {
     it('parses a host from an https address', () => {

@@ -1,5 +1,5 @@
-import * as browser from 'webextension-polyfill';
 import { useState, useEffect } from 'react';
+import { sendBackgroundMessage } from '../common/messages';
 import { Button, ThemeProvider, BaseStyles } from '@primer/react';
 import './style.css';
 import { Configuration } from '../common/types';
@@ -38,7 +38,7 @@ export const App = () => {
         setConfiguration({ ...configuration, ...data });
         await updateConfiguration(data);
         if (data.refreshRate) {
-            await browser.runtime.sendMessage({ type: 'updateRefreshRate', interval: data.refreshRate });
+            await sendBackgroundMessage({ type: 'updateRefreshRate', interval: data.refreshRate });
         }
     };
 

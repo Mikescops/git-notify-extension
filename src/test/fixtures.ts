@@ -59,7 +59,8 @@ export const testMergeRequest = {
         approved_by: []
     },
     accountUuid: ACCOUNT_UUID,
-    accountHost: 'gitlab.example.com'
+    accountHost: 'gitlab.example.com',
+    accountOrigin: 'https://gitlab.example.com'
 } as unknown as MergeRequestWithAccount;
 
 export const testIssue = {
@@ -76,7 +77,8 @@ export const testIssue = {
     author: testUser,
     assignees: [testUser],
     accountUuid: ACCOUNT_UUID,
-    accountHost: 'gitlab.example.com'
+    accountHost: 'gitlab.example.com',
+    accountOrigin: 'https://gitlab.example.com'
 } as unknown as IssueWithAccount;
 
 export const testTodo = {
@@ -89,5 +91,6 @@ export const testTodo = {
     target_type: 'MergeRequest',
     target: { iid: 7 },
     accountUuid: ACCOUNT_UUID,
-    accountHost: 'gitlab.example.com'
+    accountHost: 'gitlab.example.com',
+    accountOrigin: 'https://gitlab.example.com'
 } as unknown as TodoWithAccount;
