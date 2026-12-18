@@ -2,6 +2,7 @@ import { fetchMRExtraInfo } from '../utils/fetchMRExtraInfo';
 import { removeDuplicateObjectFromArray } from '../../popup/helpers';
 import { initGitlabApi } from '../utils/initGitlabApi';
 import { IssueSchemaWithBasicLabels, MergeRequestSchemaWithBasicLabels, TodoSchema } from '@gitbeaker/rest';
+import { getAccountData } from '../../common/storage';
 import { Account, MergeRequestsDetails } from '../../common/types';
 
 interface GetLatestDataFromGitLabParams {
@@ -116,35 +117,61 @@ export const getLatestDataFromGitLab = async (
         )
     ]);
 
-    // Process "MR Received" details if no error
-    let mrReceivedDetails: MergeRequestsDetails[] | Error = [];
-    let mrToReview = 0;
+    const previousData = await getAccountData(account.uuid);
+    const previousDetails = [...previousData.mrReceived, ...previousData.mrGiven, ...previousData.myDrafts];
+
+    let receivedRequests: MergeRequestSchemaWithBasicLabels[] = [];
     if (!(mrReceived instanceof Error) && !(mrAssigned instanceof Error)) {
-        const requests = removeDuplicateObjectFromArray([...mrAssigned, ...mrReceived], 'iid').filter(
+        receivedRequests = removeDuplicateObjectFromArray([...mrAssigned, ...mrReceived], 'iid').filter(
             (merge) => merge.author.id !== currentUser.id
         );
+    }
 
-        mrReceivedDetails = await safeFetch(
+    const receivedDetailsPromise =
+        !(mrReceived instanceof Error) && !(mrAssigned instanceof Error)
+            ? safeFetch(
+                () =>
+                    fetchMRExtraInfo({
+                        gitlabApi,
+                        mrList: receivedRequests,
+                        gitlabCE: account.gitlabCE,
+                        previousDetails
+                    }),
+                new Error('Failed to fetch extra MR Received details')
+            )
+            : Promise.resolve([] as MergeRequestsDetails[]);
+
+    const givenDetailsPromise = !(mrGiven instanceof Error)
+        ? safeFetch(
             () =>
                 fetchMRExtraInfo({
                     gitlabApi,
-                    mrList: requests,
-                    gitlabCE: account.gitlabCE
+                    mrList: mrGiven,
+                    gitlabCE: account.gitlabCE,
+                    previousDetails
                 }),
-            new Error('Failed to fetch extra MR Received details')
+            new Error('Failed to fetch extra MR Given details')
+        )
+        : Promise.resolve(mrGiven);
+
+    const [mrReceivedDetailsResult, mrGivenDetails] = await Promise.all([
+        receivedDetailsPromise,
+        givenDetailsPromise
+    ]);
+
+    // Process "MR Received" details if no error
+    let mrReceivedDetails: MergeRequestsDetails[] | Error = mrReceivedDetailsResult;
+    let mrToReview = 0;
+    if (!(mrReceivedDetails instanceof Error) && !(mrReceived instanceof Error) && !(mrAssigned instanceof Error)) {
+        mrReceivedDetails = mrReceivedDetails.filter(
+            (mr) => account.draftInToReviewTab || (!account.draftInToReviewTab && !mr.work_in_progress)
         );
 
-        if (!(mrReceivedDetails instanceof Error)) {
-            mrReceivedDetails = mrReceivedDetails.filter(
-                (mr) => account.draftInToReviewTab || (!account.draftInToReviewTab && !mr.work_in_progress)
-            );
-
-            mrReceivedDetails.forEach((mr) => {
-                if (!mr.approvals.user_has_approved) {
-                    mrToReview += 1;
-                }
-            });
-        }
+        mrReceivedDetails.forEach((mr) => {
+            if (!mr.approvals.user_has_approved) {
+                mrToReview += 1;
+            }
+        });
     }
 
     // Process "MR Given" details if no error
@@ -152,16 +179,6 @@ export const getLatestDataFromGitLab = async (
     let myDrafts: MergeRequestsDetails[] | Error = [];
     let mrReviewed = 0;
     if (!(mrGiven instanceof Error)) {
-        const mrGivenDetails = await safeFetch(
-            () =>
-                fetchMRExtraInfo({
-                    gitlabApi,
-                    mrList: mrGiven,
-                    gitlabCE: account.gitlabCE
-                }),
-            new Error('Failed to fetch extra MR Given details')
-        );
-
         if (!(mrGivenDetails instanceof Error)) {
             mrGivenDetailsNoDraft = mrGivenDetails.filter((mr) => !mr.work_in_progress);
             myDrafts = mrGivenDetails.filter((mr) => mr.work_in_progress);

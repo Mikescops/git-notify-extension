@@ -3,6 +3,7 @@ import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, Pl
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { AvatarWithTooltip, UserWithApproval } from './AvatarWithTooltip';
 import { calculateTimeElapsed, cleanupDescription, removeDuplicateObjectFromArray, renderMarkdown } from '../helpers';
+import { reviewStatusFromState, reviewStatusRank } from '../reviewerStatus';
 import { createNewTab } from '../utils/createNewTab';
 import { pipelinePreviewFromMergeRequest } from '../../common/pipelineProgress';
 import { PipelineBadge } from './PipelineBadge';
@@ -27,23 +28,19 @@ export const MergeRequestItem = ({ mr, onOpenPipeline }: Props) => {
     const author = mr.author as UserSchema;
     const reviewers = removeDuplicateObjectFromArray([...(mr.assignees ?? []), ...(mr.reviewers ?? [])], 'id');
 
+    const approvedIds = new Set((mr.approvals.approved_by ?? []).map((approval) => approval.user.id));
+    const reviewerStatesById = new Map(
+        (mr.reviewerStates ?? []).map((reviewerState) => [reviewerState.user.id, reviewerState.state])
+    );
+
     const avatars = reviewers
         .map((assignee) => {
-            // In TS spread operator loses the typing. Because of Omit
-            // I am not sure loses even more. Resulting type is { approve: boolean | undefined}
-            // Because assignee is type of Omit<UserSchema, 'created_at'>
-            // it is safe to cast output type to a UserWithApproval type
             return {
                 ...assignee,
-                approved:
-                    mr.approvals &&
-                    mr.approvals.approved_by &&
-                    mr.approvals.approved_by?.filter((approval) => {
-                        return approval.user.id === assignee.id;
-                    }).length > 0
+                reviewStatus: reviewStatusFromState(reviewerStatesById.get(assignee.id), approvedIds.has(assignee.id))
             } as UserWithApproval;
         })
-        .sort((a, b) => Number(b.approved) - Number(a.approved))
+        .sort((a, b) => reviewStatusRank(b.reviewStatus) - reviewStatusRank(a.reviewStatus))
         .slice(0, 3);
 
     const avatarsUI = avatars.map((assignee) => <AvatarWithTooltip assignee={assignee} key={assignee.id} />);

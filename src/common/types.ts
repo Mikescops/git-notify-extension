@@ -2,6 +2,7 @@ import {
     Gitlab,
     ExpandedMergeRequestSchema,
     MergeRequestLevelMergeRequestApprovalSchema,
+    MergeRequestReviewerSchema,
     ApprovedByEntitySchema,
     MemberSchema,
     TodoSchema
@@ -13,6 +14,7 @@ export type ErrorKeys = 'mrReceived' | 'mrGiven' | 'myDrafts' | 'issues' | 'todo
 
 export interface MergeRequestsDetails extends ExpandedMergeRequestSchema {
     approvals: Approvals | MergeRequestLevelMergeRequestApprovalSchema;
+    reviewerStates?: MergeRequestReviewerSchema[];
 }
 
 export interface Approvals {
