@@ -18,6 +18,7 @@
 - Options text fields, including the token, save on blur.
 - Failed GitLab slices keep the last good inbox and slow the poll after 429/5xx responses.
 - Test connection succeeds when the token and host work, even if a later list such as to-dos returns 500.
+- Pick reviewer caps groups, members, and group merge requests at 5 pages of 100, matching the rest of the inbox.
 
 ### Fixed
 
