@@ -60,14 +60,14 @@ jobs:
 
             - name: Upload screenshots
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: screenshots
                   path: test-results/screenshots
                   if-no-files-found: ignore
 
             - name: Upload artifact
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   # Artifact name
                   name: build
