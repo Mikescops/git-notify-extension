@@ -1,25 +1,66 @@
-import type { JSX } from 'react';
+import { useMemo, type JSX } from 'react';
 import { ActionList } from '@primer/react';
 import { EmptyItems } from '../components/EmptyItems';
+import { ListToolbar } from '../components/ListToolbar';
 import { MergeRequestItem } from '../components/MergeRequestItem';
 import { MergeRequestsDetails, PipelineProgressRow } from '../../common/types';
+import {
+    applyListQuery,
+    isListQueryActive,
+    listHasApprovalState,
+    uniqueLabels,
+    uniqueProjects,
+    type ListQuery
+} from '../listQuery';
 
 interface Props {
     mergeRequests: MergeRequestsDetails[];
+    query: ListQuery;
+    onQueryChange: (next: ListQuery) => void;
+    showDraftFilter?: boolean;
     onOpenPipeline?: (pipeline: PipelineProgressRow) => void;
 }
 
 export const MergeRequests = (props: Props): JSX.Element => {
-    const { mergeRequests, onOpenPipeline } = props;
+    const { mergeRequests, query, onQueryChange, showDraftFilter = true, onOpenPipeline } = props;
+    const visible = useMemo(
+        () => applyListQuery(mergeRequests ?? [], query, 'mergeRequest'),
+        [mergeRequests, query]
+    );
+    const projects = useMemo(() => uniqueProjects(mergeRequests ?? []), [mergeRequests]);
+    const labels = useMemo(() => uniqueLabels(mergeRequests ?? []), [mergeRequests]);
+    const showApprovedFilter = useMemo(() => listHasApprovalState(mergeRequests ?? []), [mergeRequests]);
+
     if (!mergeRequests || mergeRequests.length === 0) {
         return <EmptyItems />;
     }
 
+    const listClass = isListQueryActive(query) ? 'mrList hasToolbar hasFilterTokens' : 'mrList hasToolbar';
+
     return (
-        <ActionList className={'mrList'} role="list" variant="full">
-            {mergeRequests.map((mr: MergeRequestsDetails) => (
-                <MergeRequestItem mr={mr} key={mr.id} onOpenPipeline={onOpenPipeline} />
-            ))}
-        </ActionList>
+        <>
+            <ListToolbar
+                query={query}
+                onChange={onQueryChange}
+                kind="mergeRequest"
+                searchPlaceholder="Search merge requests"
+                searchAriaLabel="Search merge requests"
+                projects={projects}
+                labels={labels}
+                showDraftFilter={showDraftFilter}
+                showApprovedFilter={showApprovedFilter}
+            />
+            {visible.length === 0 ? (
+                <div className="emptyContainer">
+                    <p className="emptyCopy">No matching merge requests</p>
+                </div>
+            ) : (
+                <ActionList className={listClass} role="list" variant="full">
+                    {visible.map((mr: MergeRequestsDetails) => (
+                        <MergeRequestItem mr={mr} key={mr.id} onOpenPipeline={onOpenPipeline} />
+                    ))}
+                </ActionList>
+            )}
+        </>
     );
 };

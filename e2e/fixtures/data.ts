@@ -102,12 +102,14 @@ test:
 Run \`pnpm test\` locally before merging.`,
     web_url: 'https://gitlab.example.com/pixelswap/git-notify/-/merge_requests/7',
     created_at: hoursAgo(3),
+    updated_at: hoursAgo(2),
     source_branch: 'fix/timeout',
     work_in_progress: false,
     draft: false,
     merge_status: 'can_be_merged',
     user_notes_count: 3,
     blocking_discussions_resolved: true,
+    labels: ['ci'],
     references: { full: 'pixelswap/git-notify!7', relative: '!7', short: '!7' },
     author: ada,
     assignees: [ada],
@@ -151,10 +153,12 @@ export const failedPipelineMergeRequest = {
     description: 'CI is still red on the new job.',
     web_url: 'https://gitlab.example.com/pixelswap/git-notify/-/merge_requests/9',
     created_at: daysAgo(2),
+    updated_at: daysAgo(1),
     source_branch: 'fix/token-storage',
     merge_status: 'cannot_be_merged',
     user_notes_count: 6,
     blocking_discussions_resolved: false,
+    labels: ['security'],
     references: { full: 'pixelswap/git-notify!9', relative: '!9', short: '!9' },
     author: grace,
     assignees: [grace],
@@ -271,6 +275,7 @@ export const testIssue = {
     description: 'Users cannot sign in.',
     web_url: 'https://gitlab.example.com/pixelswap/web/-/issues/9',
     created_at: daysAgo(2),
+    updated_at: hoursAgo(10),
     user_notes_count: 2,
     labels: ['bug', 'frontend'],
     references: { full: 'pixelswap/web#9', relative: '#9', short: '#9' },
@@ -636,16 +641,19 @@ const denseMergeRequest = (
     const reviewer = people[(index + 2) % people.length];
     const status = pipelineStatuses[index % pipelineStatuses.length];
     const branch = extras.source_branch ?? `feat/dense-${index}`;
+    const projectPath = index % 4 === 3 ? 'gitlab-org/gitlab' : 'pixelswap/git-notify';
     return {
         ...unapprovedMergeRequest,
         id,
         iid: id,
         title,
         description: extras.description ?? `Notes for ${title}.`,
-        web_url: `https://gitlab.example.com/pixelswap/git-notify/-/merge_requests/${id}`,
+        web_url: `https://gitlab.example.com/${projectPath}/-/merge_requests/${id}`,
         created_at: hoursAgo((index % 40) + 1),
+        updated_at: hoursAgo((index % 20) + 1),
         source_branch: branch,
-        references: { full: `pixelswap/git-notify!${id}`, relative: `!${id}`, short: `!${id}` },
+        labels: index % 2 === 0 ? ['ci'] : ['ux'],
+        references: { full: `${projectPath}!${id}`, relative: `!${id}`, short: `!${id}` },
         author,
         assignees: [assignee, author],
         reviewers: [reviewer],
@@ -664,17 +672,19 @@ const denseMergeRequest = (
 const denseIssue = (index: number, title: string, labels: string[]): typeof testIssue => {
     const id = 2200 + index;
     const author = people[index % people.length];
+    const projectPath = index % 3 === 2 ? 'pixelswap/web' : 'pixelswap/git-notify';
     return {
         ...testIssue,
         id,
         iid: id,
         title,
         description: `${title} on the dense inbox.`,
-        web_url: `https://gitlab.example.com/pixelswap/git-notify/-/issues/${id}`,
+        web_url: `https://gitlab.example.com/${projectPath}/-/issues/${id}`,
         created_at: daysAgo((index % 14) + 1),
+        updated_at: daysAgo((index % 7) + 1),
         user_notes_count: (index % 7) + 1,
         labels,
-        references: { full: `pixelswap/git-notify#${id}`, relative: `#${id}`, short: `#${id}` },
+        references: { full: `${projectPath}#${id}`, relative: `#${id}`, short: `#${id}` },
         author,
         assignees: [author, people[(index + 1) % people.length]]
     };
