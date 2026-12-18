@@ -15,6 +15,7 @@ export const getProjectsList = async (): Promise<PickReviewerGroup[]> => {
                     minAccessLevel: 30,
                     topLevelOnly: true,
                     perPage: 100,
+                    maxPages: 5,
                     pagination: 'offset'
                 });
                 const accountHost = hostFromAddress(account.address);

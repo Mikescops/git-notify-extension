@@ -38,7 +38,11 @@ describe('getMembersOfGroup', () => {
     it('uses the selected account instead of the first one', async () => {
         const members = await getMembersOfGroup(42, ACCOUNT_UUID);
         expect(members[0].id).toBe(testUser.id);
-        expect(gitlabMocks.groupMembersAll).toHaveBeenCalledWith(42, { perPage: 100 });
+        expect(gitlabMocks.groupMembersAll).toHaveBeenCalledWith(42, {
+            perPage: 100,
+            maxPages: 5,
+            pagination: 'offset'
+        });
     });
 
     it('throws when the account is missing', async () => {
@@ -59,6 +63,8 @@ describe('getMembersOfGroup', () => {
                 groupId: 42,
                 state: 'opened',
                 perPage: 100,
+                maxPages: 5,
+                pagination: 'offset',
                 nonArchived: true
             })
         );

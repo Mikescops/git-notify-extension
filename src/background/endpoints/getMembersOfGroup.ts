@@ -17,7 +17,9 @@ export const getMembersOfGroup = async (groupId: number, accountUuid?: string): 
 
     const gitlabApi = initGitlabApi({ account });
     const groupMembers = (await gitlabApi.GroupMembers.all(groupId, {
-        perPage: 100
+        perPage: 100,
+        maxPages: 5,
+        pagination: 'offset'
     })) as MemberSchema[];
     const groupMembersWithCount = groupMembers.map((member) => {
         return { ...member, mergeRequestsCount: 0 };
@@ -26,6 +28,8 @@ export const getMembersOfGroup = async (groupId: number, accountUuid?: string): 
         groupId,
         state: 'opened',
         perPage: 100,
+        maxPages: 5,
+        pagination: 'offset',
         ...(account.hideArchivedProjectMergeRequests ? { nonArchived: true } : {})
     })) as ExpandedMergeRequestSchema[];
 

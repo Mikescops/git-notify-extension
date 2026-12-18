@@ -56,6 +56,7 @@ describe('getProjectsList', () => {
         expect(gitlabMocks.groupsAll).toHaveBeenCalledWith(
             expect.objectContaining({
                 perPage: 100,
+                maxPages: 5,
                 pagination: 'offset',
                 topLevelOnly: true
             })
