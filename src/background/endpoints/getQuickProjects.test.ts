@@ -149,6 +149,7 @@ describe('mapGitlabProject', () => {
         token: 'token',
         address: 'https://gitlab.example.com',
         draftInToReviewTab: true,
+        hideArchivedProjectMergeRequests: false,
         projectDirectoryPrefix: ''
     };
 
