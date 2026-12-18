@@ -42,6 +42,7 @@ describe('getConfiguration', () => {
             address: 'https://gitlab.example.com',
             gitlabCE: true,
             draftInToReviewTab: false,
+            hideArchivedProjectMergeRequests: false,
             projectDirectoryPrefix: 'group/'
         });
         expect(settings.accounts[0].uuid).toMatch(
@@ -86,5 +87,20 @@ describe('getConfiguration', () => {
 
         const again = await getConfiguration(['accounts']);
         expect(again.accounts[0].uuid).toBe(settings.accounts[0].uuid);
+    });
+
+    it('normalizes a missing archived MR filter to false', async () => {
+        const accountWithoutFlag = {
+            uuid: testAccount.uuid,
+            token: 'glpat-new',
+            address: 'https://gitlab.example.com',
+            gitlabCE: false,
+            draftInToReviewTab: true,
+            projectDirectoryPrefix: ''
+        } as Account;
+        await seedConfiguration({ accounts: [accountWithoutFlag] });
+
+        const settings = await getConfiguration(['accounts']);
+        expect(settings.accounts[0].hideArchivedProjectMergeRequests).toBe(false);
     });
 });

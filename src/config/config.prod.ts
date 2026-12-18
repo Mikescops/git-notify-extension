@@ -12,6 +12,7 @@ export const config = {
             token: '',
             address: '',
             draftInToReviewTab: true,
+            hideArchivedProjectMergeRequests: false,
             projectDirectoryPrefix: ''
         } */
     ],

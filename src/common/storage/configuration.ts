@@ -15,6 +15,7 @@ const normalizeAccount = (account: Partial<Account>): Account => ({
     address: account.address ?? '',
     gitlabCE: Boolean(account.gitlabCE),
     draftInToReviewTab: Boolean(account.draftInToReviewTab),
+    hideArchivedProjectMergeRequests: Boolean(account.hideArchivedProjectMergeRequests),
     projectDirectoryPrefix: account.projectDirectoryPrefix ?? ''
 });
 
@@ -106,5 +107,6 @@ export const defaultEmptyAccount: () => Account = () => ({
     address: '',
     gitlabCE: false,
     draftInToReviewTab: false,
+    hideArchivedProjectMergeRequests: false,
     projectDirectoryPrefix: ''
 });

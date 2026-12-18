@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getConfiguration } from '../common/storage';
 import { resetBrowserMocks, sendMessage } from '../test/browser';
+import { testAccount } from '../test/fixtures';
 import { resetStorage, seedConfiguration } from '../test/storage';
 
 const popupTabsSection = async () => {
@@ -150,5 +151,25 @@ describe('Options App', () => {
         expect(lastTab).toBeChecked();
         expect(lastTab).toBeDisabled();
         expect(within(popupTabs).getByRole('checkbox', { name: 'Pick' })).toBeEnabled();
+    });
+
+    it('keeps the archived MR filter off by default and persists when toggled', async () => {
+        await seedConfiguration({ accounts: [testAccount] });
+        const { App } = await import('./App');
+        const user = userEvent.setup();
+        render(<App />);
+
+        const checkbox = await screen.findByRole('checkbox', {
+            name: 'Hide merge requests from archived projects'
+        });
+        expect(checkbox).not.toBeChecked();
+
+        await user.click(checkbox);
+
+        await waitFor(async () => {
+            const settings = await getConfiguration(['accounts']);
+            expect(settings.accounts[0].hideArchivedProjectMergeRequests).toBe(true);
+        });
+        expect(checkbox).toBeChecked();
     });
 });
