@@ -401,7 +401,7 @@ const seedForScreen = (screen: ScreenDef) => {
     }
 
     const accounts = screen.optionsPrefix
-        ? [{ ...testAccount, projectDirectoryPrefix: 'teams/code/projects/' }]
+        ? [{ ...testAccount, nickname: 'Work', projectDirectoryPrefix: 'teams/code/projects/' }]
         : defaultConfiguration.accounts;
 
     return {
