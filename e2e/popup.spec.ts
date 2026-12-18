@@ -7,6 +7,7 @@ import {
     populatedQuickProjects,
     tokenMissingError
 } from './fixtures/data';
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures/extension';
 import {
     clickNavTab,
@@ -273,24 +274,33 @@ test.describe('popup', () => {
         await expect(navCounter('To Review')).toContainText('16');
 
         await page.getByRole('button', { name: 'Clear' }).click();
+        await expect(page.getByRole('button', { name: 'Clear' })).toHaveCount(0);
         await expect(page.locator('.mrItem')).toHaveCount(16);
 
         await page.getByRole('button', { name: 'Filter' }).click();
-        await page.getByRole('menuitemcheckbox', { name: 'Failed pipeline' }).click();
+        await chooseMenuItem(page, 'menuitemcheckbox', 'Failed pipeline');
         await page.keyboard.press('Escape');
         await expect(page.locator('.mrItem')).toHaveCount(4);
         await expect(navCounter('To Review')).toContainText('16');
 
         await page.getByRole('button', { name: 'Clear' }).click();
+        await expect(page.getByRole('button', { name: 'Clear' })).toHaveCount(0);
+        await expect(page.locator('.mrItem')).toHaveCount(16);
         await page.getByRole('button', { name: 'Sort' }).click();
-        await page.getByRole('menuitemradio', { name: 'Pipeline status' }).click();
+        await chooseMenuItem(page, 'menuitemradio', 'Pipeline status');
+        await expect(page.getByRole('menuitemradio', { name: 'Pipeline status' })).toHaveCount(0);
         await expect(page.locator('.mrItem')).toHaveCount(16);
         await expectListScrolls(page);
 
         await clickNavTab(page, 'Under Review');
+        await expect(page.getByRole('link', { name: 'Under Review', exact: true })).toHaveAttribute(
+            'aria-current',
+            'page'
+        );
         await expect(page.getByRole('textbox', { name: /search merge requests/i })).toBeVisible();
 
         await clickNavTab(page, 'Drafts');
+        await expect(page.getByRole('link', { name: 'Drafts', exact: true })).toHaveAttribute('aria-current', 'page');
         await expect(page.getByRole('textbox', { name: /search merge requests/i })).toBeVisible();
         await page.getByRole('button', { name: 'Filter' }).click();
         await expect(page.getByRole('menuitemcheckbox', { name: 'Draft' })).toHaveCount(0);
@@ -298,6 +308,7 @@ test.describe('popup', () => {
         await page.keyboard.press('Escape');
 
         await clickNavTab(page, 'Issues');
+        await expect(page.getByRole('link', { name: 'Issues', exact: true })).toHaveAttribute('aria-current', 'page');
         await expect(page.getByRole('textbox', { name: /search issues/i })).toBeVisible();
         await expect(page.locator('.mrItem')).toHaveCount(12);
         await expect(navCounter('Issues')).toContainText('12');
@@ -308,3 +319,13 @@ test.describe('popup', () => {
         await expect(navCounter('Issues')).toContainText('12');
     });
 });
+
+const chooseMenuItem = async (
+    page: Page,
+    role: 'menuitemcheckbox' | 'menuitemradio',
+    name: string
+): Promise<void> => {
+    const item = page.getByRole(role, { name });
+    await expect(item).toBeVisible();
+    await item.click();
+};
