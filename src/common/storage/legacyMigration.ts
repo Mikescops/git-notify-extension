@@ -71,6 +71,7 @@ const runMigration = async (): Promise<boolean> => {
         address,
         gitlabCE: Boolean(legacy.gitlabCE),
         draftInToReviewTab: legacy.draftInToReviewTab === undefined ? true : Boolean(legacy.draftInToReviewTab),
+        hideArchivedProjectMergeRequests: false,
         projectDirectoryPrefix:
             typeof legacy.projectDirectoryPrefix === 'string' ? legacy.projectDirectoryPrefix : ''
     };

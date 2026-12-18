@@ -12,6 +12,7 @@
 ### Added
 
 - Multi-account Options UI with per-account token, host, GitLab CE, drafts, path prefix, and Test connection.
+- Optional per-account setting to hide merge requests from archived projects.
 - System light and dark theme (Primer 38).
 - Rewritten to-do list with clearer copy and a **Done** control.
 - GitHub-flavored markdown in MR and issue descriptions (lists, tables, task lists, code, blockquotes).

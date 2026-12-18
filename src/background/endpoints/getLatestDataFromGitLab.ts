@@ -66,36 +66,37 @@ export const getLatestDataFromGitLab = async (
         }
     };
 
+    const mergeRequestListOptions = {
+        state: 'opened' as const,
+        perPage: 100,
+        maxPages: 5,
+        ...(account.hideArchivedProjectMergeRequests ? { nonArchived: true } : {})
+    };
+
     // Fetch data with independent error handling
     const [mrAssigned, mrReceived, mrGiven, issues, todos] = await Promise.all([
         safeFetch(
             () =>
                 gitlabApi.MergeRequests.all({
-                    state: 'opened',
-                    scope: 'assigned_to_me',
-                    perPage: 100,
-                    maxPages: 5
+                    ...mergeRequestListOptions,
+                    scope: 'assigned_to_me'
                 }) as Promise<MergeRequestSchemaWithBasicLabels[]>,
             new Error('Failed to fetch MR assigned to user')
         ),
         safeFetch(
             () =>
                 gitlabApi.MergeRequests.all({
-                    state: 'opened',
+                    ...mergeRequestListOptions,
                     scope: 'all',
-                    reviewer_id: currentUser.id,
-                    perPage: 100,
-                    maxPages: 5
+                    reviewer_id: currentUser.id
                 }) as Promise<MergeRequestSchemaWithBasicLabels[]>,
             new Error('Failed to fetch MR received')
         ),
         safeFetch(
             () =>
                 gitlabApi.MergeRequests.all({
-                    state: 'opened',
-                    scope: 'created_by_me',
-                    perPage: 100,
-                    maxPages: 5
+                    ...mergeRequestListOptions,
+                    scope: 'created_by_me'
                 }) as Promise<MergeRequestSchemaWithBasicLabels[]>,
             new Error('Failed to fetch MR created by user')
         ),

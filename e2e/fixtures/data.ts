@@ -12,6 +12,7 @@ export const testAccount = {
     token: 'test-token',
     address: 'https://gitlab.example.com',
     draftInToReviewTab: true,
+    hideArchivedProjectMergeRequests: false,
     projectDirectoryPrefix: ''
 };
 

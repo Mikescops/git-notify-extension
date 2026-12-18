@@ -113,6 +113,21 @@ export const AccountConfiguration = (props: Props) => {
                     (merge requests marked as &quot;Draft:&quot; will be ignored if unchecked)
                 </FormControl.Caption>
             </FormControl>
+            <FormControl>
+                <FormControl.Label>Hide merge requests from archived projects</FormControl.Label>
+                <Checkbox
+                    type="checkbox"
+                    name="hideArchivedProjectMergeRequests"
+                    value="Hide merge requests from archived projects"
+                    onChange={(e) =>
+                        setAccountConfiguration({ hideArchivedProjectMergeRequests: e.target.checked })
+                    }
+                    checked={account.hideArchivedProjectMergeRequests}
+                />
+                <FormControl.Caption>
+                    (merge requests in archived projects are ignored when checked)
+                </FormControl.Caption>
+            </FormControl>
             <div className="accountCardWide">
                 <FormControl>
                     <FormControl.Label>
