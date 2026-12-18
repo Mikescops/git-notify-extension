@@ -1,8 +1,9 @@
 import { Avatar, ActionList, Link, Label, Tooltip, Details, useDetails, IconButton, Button } from '@primer/react';
 import { ChevronDownIcon, ChevronRightIcon, ClockIcon, CommentDiscussionIcon, PlusIcon } from '@primer/octicons-react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
-import { AvatarWithTooltip, ReviewStatus, UserWithApproval } from './AvatarWithTooltip';
+import { AvatarWithTooltip, UserWithApproval } from './AvatarWithTooltip';
 import { calculateTimeElapsed, cleanupDescription, removeDuplicateObjectFromArray, renderMarkdown } from '../helpers';
+import { reviewStatusFromState, reviewStatusRank } from '../reviewerStatus';
 import { createNewTab } from '../utils/createNewTab';
 import { pipelinePreviewFromMergeRequest } from '../../common/pipelineProgress';
 import { PipelineBadge } from './PipelineBadge';
@@ -31,33 +32,15 @@ export const MergeRequestItem = ({ mr, onOpenPipeline }: Props) => {
     const reviewerStatesById = new Map(
         (mr.reviewerStates ?? []).map((reviewerState) => [reviewerState.user.id, reviewerState.state])
     );
-    const statusByReviewer = (userId: number): ReviewStatus | undefined => {
-        const state = reviewerStatesById.get(userId);
-        if (state === 'requested_changes') {
-            return 'changes-requested';
-        }
-        if (state === 'reviewed') {
-            return 'commented';
-        }
-        if (state === 'unapproved') {
-            return undefined;
-        }
-        if (state === 'approved' || approvedIds.has(userId)) {
-            return 'approved';
-        }
-        return undefined;
-    };
-    const statusRank = (status?: ReviewStatus) =>
-        status === 'approved' ? 3 : status === 'changes-requested' ? 2 : status === 'commented' ? 1 : 0;
 
     const avatars = reviewers
         .map((assignee) => {
             return {
                 ...assignee,
-                reviewStatus: statusByReviewer(assignee.id)
+                reviewStatus: reviewStatusFromState(reviewerStatesById.get(assignee.id), approvedIds.has(assignee.id))
             } as UserWithApproval;
         })
-        .sort((a, b) => statusRank(b.reviewStatus) - statusRank(a.reviewStatus))
+        .sort((a, b) => reviewStatusRank(b.reviewStatus) - reviewStatusRank(a.reviewStatus))
         .slice(0, 3);
 
     const avatarsUI = avatars.map((assignee) => <AvatarWithTooltip assignee={assignee} key={assignee.id} />);

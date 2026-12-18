@@ -1,4 +1,5 @@
-import { ThemeProvider, ActionList } from '@primer/react';
+import { ActionList } from '@primer/react';
+import { ThemeProvider } from '@primer/react/next';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testAccount, testMergeRequest, testUser } from '../../test/fixtures';
@@ -107,6 +108,32 @@ describe('MergeRequestItem', () => {
         expect(container.querySelector('.statusMark--commented')).toBeTruthy();
         expect(container.querySelector('.statusMark--changes-requested')).toBeTruthy();
         expect(container.querySelector('.statusMark--approved')).toBeNull();
+        expect(container.querySelector('[aria-label="commented"]')).toBeTruthy();
+        expect(container.querySelector('[aria-label="requested changes"]')).toBeTruthy();
+    });
+
+    it('keeps the approval mark when GitLab reports an approved reviewer as reviewed', async () => {
+        const mr = {
+            ...testMergeRequest,
+            approvals: {
+                user_has_approved: true,
+                approved: true,
+                approved_by: [{ user: testUser }]
+            },
+            reviewerStates: [{ user: testUser, state: 'reviewed' as const, created_at: new Date().toISOString() }]
+        };
+
+        const { container } = render(
+            <ThemeProvider>
+                <ActionList role="list">
+                    <MergeRequestItem mr={mr} />
+                </ActionList>
+            </ThemeProvider>
+        );
+
+        expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
+        expect(container.querySelector('.statusMark--approved')).toBeTruthy();
+        expect(container.querySelector('.statusMark--commented')).toBeNull();
     });
 
     it('renders markdown lists in the description dropdown', async () => {
