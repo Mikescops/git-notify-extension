@@ -3,7 +3,8 @@ import { ActionList } from '@primer/react';
 import { EmptyItems } from '../components/EmptyItems';
 import { ListToolbar } from '../components/ListToolbar';
 import { MergeRequestItem } from '../components/MergeRequestItem';
-import { MergeRequestsDetails, PipelineProgressRow } from '../../common/types';
+import { hasMultipleHosts } from '../../common/gitlabHost';
+import { MergeRequestWithAccount, PipelineProgressRow } from '../../common/types';
 import {
     applyListQuery,
     isListQueryActive,
@@ -14,7 +15,7 @@ import {
 } from '../listQuery';
 
 interface Props {
-    mergeRequests: MergeRequestsDetails[];
+    mergeRequests: MergeRequestWithAccount[];
     query: ListQuery;
     onQueryChange: (next: ListQuery) => void;
     showDraftFilter?: boolean;
@@ -30,6 +31,7 @@ export const MergeRequests = (props: Props): JSX.Element => {
     const projects = useMemo(() => uniqueProjects(mergeRequests ?? []), [mergeRequests]);
     const labels = useMemo(() => uniqueLabels(mergeRequests ?? []), [mergeRequests]);
     const showApprovedFilter = useMemo(() => listHasApprovalState(mergeRequests ?? []), [mergeRequests]);
+    const showHost = useMemo(() => hasMultipleHosts(mergeRequests ?? []), [mergeRequests]);
 
     if (!mergeRequests || mergeRequests.length === 0) {
         return <EmptyItems />;
@@ -56,8 +58,13 @@ export const MergeRequests = (props: Props): JSX.Element => {
                 </div>
             ) : (
                 <ActionList className={listClass} role="list" variant="full">
-                    {visible.map((mr: MergeRequestsDetails) => (
-                        <MergeRequestItem mr={mr} key={mr.id} onOpenPipeline={onOpenPipeline} />
+                    {visible.map((mr) => (
+                        <MergeRequestItem
+                            mr={mr}
+                            key={`${mr.accountUuid}-${mr.id}`}
+                            showHost={showHost}
+                            onOpenPipeline={onOpenPipeline}
+                        />
                     ))}
                 </ActionList>
             )}

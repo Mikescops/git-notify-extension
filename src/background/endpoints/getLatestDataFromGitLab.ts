@@ -17,6 +17,7 @@ interface GetLatestDataFromGitLabResponse {
     myDrafts: MergeRequestsDetails[] | Error;
     issues: IssueSchemaWithBasicLabels[] | Error;
     todos: TodoSchema[] | Error;
+    username?: string;
     error?: Error;
 }
 
@@ -201,6 +202,7 @@ export const getLatestDataFromGitLab = async (
         mrReviewed,
         myDrafts,
         issues,
-        todos
+        todos,
+        username: currentUser.username
     };
 };

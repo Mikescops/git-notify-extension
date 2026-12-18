@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { PipelineProgressRow, QuickProjectsList } from '../common/types';
+import { GroupMember, PickReviewerGroup, PipelineProgressRow, QuickProjectsList } from '../common/types';
 
 export const defaultSendMessage = async (message: { type?: string }) => {
     if (message?.type === 'ping') {
@@ -18,7 +18,12 @@ export const defaultSendMessage = async (message: { type?: string }) => {
         return true;
     }
     if (message?.type === 'getProjectsList') {
-        return [];
+        const emptyGroups: PickReviewerGroup[] = [];
+        return emptyGroups;
+    }
+    if (message?.type === 'getMembersOfGroup') {
+        const emptyMembers: GroupMember[] = [];
+        return emptyMembers;
     }
     if (message?.type === 'getQuickProjects') {
         const emptyProjects: QuickProjectsList = { favorites: [], workedOn: [] };

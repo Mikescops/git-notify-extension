@@ -7,7 +7,7 @@ import { Footer } from './components/Footer';
 import { getMergeRequestList, MergeRequestSendMessageReply } from './utils/mergeRequestDownloader';
 import { pingBackend } from './utils/ping';
 import { isTabId, resolveVisibleTab } from '../common/tabs';
-import { PipelineProgressRow, TabId } from '../common/types';
+import { Account, PipelineProgressRow, TabId } from '../common/types';
 import { AppStatus } from './types';
 import { GlobalError } from '../common/errors';
 import { getConfiguration, mapLegacyDefaultTab, setCurrentAccountUuids } from '../common/storage';
@@ -52,7 +52,7 @@ export const App = () => {
 
     const [currentTab, setCurrentTab] = useState<TabId>(readStoredDefaultTab);
     const [hiddenTabs, setHiddenTabs] = useState<TabId[]>([]);
-    const [gitlabAddress, setGitlabAddress] = useState('');
+    const [accounts, setAccounts] = useState<Account[]>([]);
     const [pipelineFocus, setPipelineFocus] = useState<PipelineProgressRow | null>(null);
     const standalonePipelines = forcedTabFromUrl() === 'pipelines';
 
@@ -74,7 +74,7 @@ export const App = () => {
                 // Ignore private-mode failures.
             }
             setCurrentAccountUuids((settings.accounts ?? []).map((account) => account.uuid));
-            setGitlabAddress(settings.accounts.length > 0 ? settings.accounts[0].address ?? 'https://gitlab.com' : '');
+            setAccounts(settings.accounts ?? []);
         });
     }, []);
 
@@ -166,6 +166,7 @@ export const App = () => {
                         appStatus={appStatus}
                         mrData={mrData}
                         currentTab={currentTab}
+                        accounts={accounts}
                         error={error}
                         pipelineFocus={pipelineFocus}
                         onOpenPipeline={setPipelineFocus}
@@ -176,7 +177,7 @@ export const App = () => {
                         mrData={mrData}
                         appStatus={appStatus}
                         fetchData={fetchData}
-                        gitlabAddress={gitlabAddress}
+                        accounts={accounts}
                     />
                 </div>
             </BaseStyles>

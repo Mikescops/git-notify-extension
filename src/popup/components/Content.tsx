@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ErrorKeys, PipelineProgressRow, TabId } from '../../common/types';
+import { useMemo, useState } from 'react';
+import { accountDisplayLabel } from '../../common/gitlabHost';
+import { Account, ErrorKeys, MergeRequestWithAccount, PipelineProgressRow, TabId } from '../../common/types';
 import { AppStatus } from '../types';
 import { createEmptyListQuery, type ListQuery } from '../listQuery';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
@@ -14,17 +15,30 @@ import { MergeRequests } from '../pages/MergeRequests';
 import { Loading } from './Loading';
 import { GlobalError } from '../../common/errors';
 import { Onboarding } from '../pages/Onboarding';
-import { getConfiguration } from '../../common/storage';
 
 interface Props {
     appStatus: AppStatus;
     mrData: MergeRequestSendMessageReply;
     currentTab: TabId;
+    accounts: Account[];
     error?: GlobalError;
     pipelineFocus?: PipelineProgressRow | null;
     onOpenPipeline?: (pipeline: PipelineProgressRow) => void;
     onClosePipeline?: () => void;
 }
+
+export const filterToReviewDrafts = (
+    mergeRequests: MergeRequestWithAccount[],
+    accounts: Account[]
+): MergeRequestWithAccount[] => {
+    const hideDrafts = new Set(
+        accounts.filter((account) => !account.draftInToReviewTab).map((account) => account.uuid)
+    );
+    if (hideDrafts.size === 0) {
+        return mergeRequests;
+    }
+    return mergeRequests.filter((mr) => !mr.work_in_progress || !hideDrafts.has(mr.accountUuid));
+};
 
 type ListQueryTab = 'to_review' | 'under_review' | 'drafts' | 'issues';
 
@@ -36,11 +50,17 @@ const emptyListQueries = (): Record<ListQueryTab, ListQuery> => ({
 });
 
 export const Content = (props: Props) => {
-    const { appStatus, mrData, currentTab, error, pipelineFocus, onOpenPipeline, onClosePipeline } =
+    const { appStatus, mrData, currentTab, accounts, error, pipelineFocus, onOpenPipeline, onClosePipeline } =
         props;
 
-    const [draftInToReviewTab, setDraftInToReviewTab] = useState<boolean>(true);
     const [listQueries, setListQueries] = useState<Record<ListQueryTab, ListQuery>>(emptyListQueries);
+    const accountLabels = useMemo(() => {
+        const labels = new Map<string, string>();
+        for (const account of accounts) {
+            labels.set(account.uuid, accountDisplayLabel(account));
+        }
+        return labels;
+    }, [accounts]);
 
     const updateListQuery = (tab: ListQueryTab, next: ListQuery) => {
         setListQueries((current) => ({ ...current, [tab]: next }));
@@ -70,30 +90,25 @@ export const Content = (props: Props) => {
         return mrData.errors.map((accountError) => {
             const localError = accountError.errors[mapTabToErrorKey[currentTab]];
             if (localError) {
-                return <ErrorFlash key={accountError.uuid} accountUuid={accountError.uuid} error={localError} />;
+                return (
+                    <ErrorFlash
+                        key={accountError.uuid}
+                        accountLabel={accountLabels.get(accountError.uuid)}
+                        error={localError}
+                    />
+                );
             }
             if (accountError.errors.general) {
                 return (
                     <ErrorFlash
                         key={accountError.uuid}
-                        accountUuid={accountError.uuid}
+                        accountLabel={accountLabels.get(accountError.uuid)}
                         error={accountError.errors.general}
                     />
                 );
             }
         });
     };
-
-    const contentSettings = useCallback(() => {
-        const getSettings = getConfiguration(['accounts']);
-        getSettings.then((settings) => {
-            setDraftInToReviewTab(
-                Boolean(settings.accounts.length > 0 ? settings.accounts[0].draftInToReviewTab : true)
-            );
-        });
-    }, []);
-
-    useEffect(() => contentSettings(), [contentSettings]);
 
     const isOnboardingError =
         error?.name === 'GitLabTokenNotSet' ||
@@ -160,8 +175,8 @@ export const Content = (props: Props) => {
 
     let mergeRequestsToDisplay = mrToDisplayByTabId[currentTab] ?? mrData.mrReceived;
 
-    if (currentTab === 'to_review' && !draftInToReviewTab) {
-        mergeRequestsToDisplay = mergeRequestsToDisplay?.filter((mr) => !mr.work_in_progress);
+    if (currentTab === 'to_review') {
+        mergeRequestsToDisplay = filterToReviewDrafts(mergeRequestsToDisplay ?? [], accounts);
     }
 
     const listTab: ListQueryTab = currentTab === 'under_review' || currentTab === 'drafts' ? currentTab : 'to_review';

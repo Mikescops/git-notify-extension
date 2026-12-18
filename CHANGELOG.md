@@ -26,9 +26,9 @@
 - Fetch failures no longer look like an empty inbox.
 - Accounts without a UUID are backfilled so mark-as-done and per-account storage keep working.
 - Description markdown is parsed then sanitized (scripts, `javascript:` links, and iframes are stripped).
+- Pick reviewer, footer host, path prefix, and draft-in-To-Review follow the account that owns each row.
 
 ### Known issues
 
 - MR, issue, and to-do rows still wrap nested controls in Primer ActionList items.
-- Pick reviewer, footer host, and draft-in-To-Review still follow the first account.
 - Firefox remains MV2 and is not covered by Playwright (Chromium MV3 only).

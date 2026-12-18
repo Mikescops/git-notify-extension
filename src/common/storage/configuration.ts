@@ -13,6 +13,7 @@ const normalizeAccount = (account: Partial<Account>): Account => ({
     uuid: account.uuid ? account.uuid : globalThis.crypto.randomUUID(),
     token: account.token ?? '',
     address: account.address ?? '',
+    username: typeof account.username === 'string' && account.username ? account.username : undefined,
     gitlabCE: Boolean(account.gitlabCE),
     draftInToReviewTab: Boolean(account.draftInToReviewTab),
     hideArchivedProjectMergeRequests: Boolean(account.hideArchivedProjectMergeRequests),

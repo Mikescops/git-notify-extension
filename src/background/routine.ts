@@ -2,7 +2,13 @@ import { FailFetchSettings, GitLabNoAccount } from '../common/errors';
 import { formatBadgeText } from '../common/utils/formatBadgeText';
 import { setBadge } from '../common/utils/setBadge';
 import { getLatestDataFromGitLab } from './endpoints/getLatestDataFromGitLab';
-import { getOrCreateAccountStorage, getConfiguration, serializeError, StoredError } from '../common/storage/index.js';
+import {
+    getOrCreateAccountStorage,
+    getConfiguration,
+    serializeError,
+    StoredError,
+    updateConfiguration
+} from '../common/storage/index.js';
 import { ErrorKeys } from '../common/types';
 import { logger } from '../common/logger';
 
@@ -79,6 +85,26 @@ export const routine = async (params: RoutineParams): Promise<RoutineResult> => 
             await accountStorage.removeItem('error');
         })
     );
+
+    const usernameByUuid = new Map(
+        result
+            .filter((entry) => entry.data.username)
+            .map((entry) => [entry.accountUuid, entry.data.username as string])
+    );
+    if (usernameByUuid.size > 0) {
+        let accountsChanged = false;
+        const accounts = settings.accounts.map((account) => {
+            const username = usernameByUuid.get(account.uuid);
+            if (!username || account.username === username) {
+                return account;
+            }
+            accountsChanged = true;
+            return { ...account, username };
+        });
+        if (accountsChanged) {
+            await updateConfiguration({ accounts });
+        }
+    }
 
     // Consolidate data for badge updates
     const mrToReview = result.reduce((acc, r) => acc + r.data.mrToReview, 0);

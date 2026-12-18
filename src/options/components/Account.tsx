@@ -10,6 +10,7 @@ import {
 } from '@primer/octicons-react';
 import { Button, Checkbox, Flash, FormControl, Link, Text, TextInput, Tooltip } from '@primer/react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
+import { accountDisplayLabel } from '../../common/gitlabHost';
 import { Account } from '../../common/types';
 import { updateAccountConfiguration } from '../../common/storage';
 
@@ -37,8 +38,8 @@ export const AccountConfiguration = (props: Props) => {
 
     return (
         <div className="accountCard">
-            <Text as="div" className="accountUuid accountCardWide">
-                Uuid: {account.uuid}
+            <Text as="div" className="accountIdentity accountCardWide">
+                {accountDisplayLabel(account)}
             </Text>
             <FormControl>
                 <FormControl.Label>

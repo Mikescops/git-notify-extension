@@ -127,10 +127,29 @@ describe('pipelinePreviewFromMergeRequest', () => {
     it('builds a job-less row from the merge request pipeline', () => {
         const preview = pipelinePreviewFromMergeRequest(testMergeRequest);
         expect(preview?.pipeline.id).toBe(55);
+        expect(preview?.accountUuid).toBe(testMergeRequest.accountUuid);
         expect(preview?.mergeRequest.title).toBe('Fix the pipeline timeout');
         expect(preview?.stages).toEqual([]);
         expect(preview && findPipelineRow([preview], 55, 1)).toBe(preview);
         expect(preview && findPipelineRow([preview], 55, 2)).toBeUndefined();
+    });
+});
+
+describe('findPipelineRow', () => {
+    it('distinguishes pipelines with the same id on different accounts', () => {
+        const first = row({
+            accountUuid: 'acc-1',
+            pipeline: { id: 55, projectId: 1 }
+        });
+        const second = row({
+            accountUuid: 'acc-2',
+            accountHost: 'gitlab.company.com',
+            pipeline: { id: 55, projectId: 1 }
+        });
+
+        expect(findPipelineRow([first, second], 55, 1, 'acc-2')).toBe(second);
+        expect(findPipelineRow([first, second], 55, 1, 'acc-1')).toBe(first);
+        expect(findPipelineRow([first, second], 55, 1)).toBe(first);
     });
 });
 

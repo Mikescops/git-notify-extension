@@ -16,7 +16,7 @@ import { getAccountData, getConfiguration } from '../../common/storage';
 import { readGitlabQueryCache, runGitlabQuery } from '../../common/storage/gitlabQueryCache';
 import { Account, PipelineProgressRow } from '../../common/types';
 import { initGitlabApi } from '../utils/initGitlabApi';
-import { hostFromAddress } from './getQuickProjects';
+import { hostFromAddress } from '../../common/gitlabHost';
 
 const mergeRequestsForAccount = async (accountUuid: string) => {
     const data = await getAccountData(accountUuid);

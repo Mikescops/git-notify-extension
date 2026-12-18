@@ -8,6 +8,7 @@ interface Props {
     textToCopy: string;
     label?: string;
     projectName: string;
+    accountUuid?: string;
 }
 
 export const ProjectName = (props: Props) => {
@@ -22,9 +23,12 @@ export const ProjectName = (props: Props) => {
     const settings = useCallback(() => {
         const getSettings = getConfiguration(['accounts']);
         getSettings.then((settings) => {
-            setProjectDirectoryPrefix(settings.accounts[0]?.projectDirectoryPrefix ?? '');
+            const account = props.accountUuid
+                ? settings.accounts.find((item) => item.uuid === props.accountUuid)
+                : undefined;
+            setProjectDirectoryPrefix(account?.projectDirectoryPrefix ?? '');
         });
-    }, []);
+    }, [props.accountUuid]);
 
     useEffect(() => settings(), [settings]);
 

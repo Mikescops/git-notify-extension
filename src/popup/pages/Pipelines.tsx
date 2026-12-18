@@ -40,7 +40,7 @@ export const Pipelines = ({ focus, onBack }: Props): JSX.Element => {
     });
 
     const focusedPipeline = focus
-        ? findPipelineRow(pipelines, focus.pipeline.id, focus.pipeline.projectId) ?? focus
+        ? findPipelineRow(pipelines, focus.pipeline.id, focus.pipeline.projectId, focus.accountUuid) ?? focus
         : null;
     const rows = focusedPipeline ? [focusedPipeline] : pipelines;
     const inProgress = hasInProgressPipeline(rows);

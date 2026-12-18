@@ -14,16 +14,17 @@ test.describe('options', () => {
         });
 
         await expect(page.locator('input[name="refreshRate"]')).toHaveValue('60');
-        await expect(page.getByText(/Uuid:/)).toBeVisible();
+        await expect(page.locator('.accountIdentity')).toHaveText('gitlab.example.com');
         await captureThemes(page, 'options-account', async () => {
             await expect(page.locator('input[name="refreshRate"]')).toHaveValue('60');
-            await expect(page.getByText(/Uuid:/)).toBeVisible();
+            await expect(page.locator('.accountIdentity')).toBeVisible();
         });
 
         await page.getByRole('button', { name: 'Add account' }).click();
-        await expect(page.getByText(/Uuid:/)).toHaveCount(2);
+        await expect(page.locator('.accountIdentity')).toHaveCount(2);
+        await expect(page.getByText('New account')).toBeVisible();
         await captureThemes(page, 'options-add-account', async () => {
-            await expect(page.getByText(/Uuid:/)).toHaveCount(2);
+            await expect(page.locator('.accountIdentity')).toHaveCount(2);
         });
     });
 });

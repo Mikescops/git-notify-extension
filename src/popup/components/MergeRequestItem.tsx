@@ -10,14 +10,15 @@ import { PipelineBadge } from './PipelineBadge';
 import { MergeBadge } from './MergeBadge';
 import { ProjectName } from './ProjectName';
 import { UserSchema } from '@gitbeaker/rest';
-import { MergeRequestsDetails, PipelineProgressRow } from '../../common/types';
+import { MergeRequestWithAccount, PipelineProgressRow } from '../../common/types';
 
 interface Props {
-    mr: MergeRequestsDetails;
+    mr: MergeRequestWithAccount;
+    showHost?: boolean;
     onOpenPipeline?: (pipeline: PipelineProgressRow) => void;
 }
 
-export const MergeRequestItem = ({ mr, onOpenPipeline }: Props) => {
+export const MergeRequestItem = ({ mr, showHost = false, onOpenPipeline }: Props) => {
     let mrApproved = false;
     if (mr.approvals.user_has_approved) {
         mrApproved = true;
@@ -93,7 +94,13 @@ export const MergeRequestItem = ({ mr, onOpenPipeline }: Props) => {
                             textToCopy={mr.source_branch}
                             projectName={mr.references.full}
                             label={'branch name'}
+                            accountUuid={mr.accountUuid}
                         />
+                        {showHost && mr.accountHost ? (
+                            <Label size="small" variant="secondary" className="mrLabel labelMuted">
+                                {mr.accountHost}
+                            </Label>
+                        ) : null}
                         <PipelineBadge
                             pipeline={mr.pipeline}
                             onOpen={onOpenPipeline ? openPipeline : undefined}

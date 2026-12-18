@@ -47,6 +47,11 @@ describe('getLatestDataFromGitLab', () => {
         }
     });
 
+    it('returns the current user username', async () => {
+        const result = await getLatestDataFromGitLab({ account: testAccount });
+        expect(result.username).toBe('ada');
+    });
+
     it('passes nonArchived: true on every MR list fetch when the account setting is on', async () => {
         const account: Account = {
             ...testAccount,

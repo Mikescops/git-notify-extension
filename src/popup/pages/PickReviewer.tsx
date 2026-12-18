@@ -1,22 +1,38 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Autocomplete, FormControl, Button, Text } from '@primer/react';
 import { PeopleIcon, SyncIcon } from '@primer/octicons-react';
 import * as browser from 'webextension-polyfill';
 import { AvatarWithTooltip } from '../components/AvatarWithTooltip';
-import { GroupSchema } from '@gitbeaker/rest';
-import { GroupMember } from '../../common/types';
+import { hasMultipleHosts } from '../../common/gitlabHost';
+import { GroupMember, PickReviewerGroup } from '../../common/types';
+
+interface GroupOption {
+    text: string;
+    id: string;
+}
+
+const groupOptionId = (group: PickReviewerGroup): string => `${group.accountUuid}:${group.id}`;
+
+const parseGroupOptionId = (id: string): { accountUuid: string; groupId: number } | null => {
+    const separator = id.lastIndexOf(':');
+    if (separator <= 0) {
+        return null;
+    }
+    const accountUuid = id.slice(0, separator);
+    const groupId = Number(id.slice(separator + 1));
+    if (!accountUuid || Number.isNaN(groupId)) {
+        return null;
+    }
+    return { accountUuid, groupId };
+};
 
 export const PickReviewer = () => {
-    interface Group {
-        text: string;
-        id: number;
-    }
     const [value, setValue] = React.useState('');
-    const handleInputChange = (event: any) => {
+    const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         setValue(event.currentTarget.value);
     };
     const [loadingMembers, setLoadingMembers] = useState(false);
-    const [groups, setGroupsList] = useState<Group[]>([]);
+    const [groups, setGroupsList] = useState<PickReviewerGroup[]>([]);
     const [membersOfGroup, setMembersOfGroup] = useState<GroupMember[]>([]);
     const [selectedMember, setSelectedMember] = useState<GroupMember>();
 
@@ -24,31 +40,52 @@ export const PickReviewer = () => {
         browser.runtime
             .sendMessage({ type: 'getProjectsList' })
             .then((response) => {
-                const groups = (response as GroupSchema[]).map((project) => {
-                    return { text: project.name, id: project.id };
-                });
-                setGroupsList(groups);
+                setGroupsList(response as PickReviewerGroup[]);
             })
             .catch((error) => console.error(error));
     }, []);
 
-    const getMembersOfGroup = useCallback((groupIds: Group[]) => {
+    const showHosts = hasMultipleHosts(groups);
+    const groupOptions = useMemo(
+        (): GroupOption[] =>
+            groups.map((group) => ({
+                id: groupOptionId(group),
+                text: showHosts ? `${group.name} (${group.accountHost})` : group.name
+            })),
+        [groups, showHosts]
+    );
+
+    const getMembersOfGroup = useCallback((selected: GroupOption[] | GroupOption) => {
+        const option = Array.isArray(selected) ? selected[0] : selected;
+        if (!option) {
+            return;
+        }
+        const parsed = parseGroupOptionId(String(option.id));
+        if (!parsed) {
+            return;
+        }
         setLoadingMembers(true);
-        const selectedGroup = groupIds[0].id;
         browser.runtime
-            .sendMessage({ type: 'getMembersOfGroup', groupId: selectedGroup })
+            .sendMessage({
+                type: 'getMembersOfGroup',
+                groupId: parsed.groupId,
+                accountUuid: parsed.accountUuid
+            })
             .then((response) => {
                 const members = response as GroupMember[];
                 setMembersOfGroup(members);
                 pickSomeone(members);
-                setValue(groupIds[0].text);
+                setValue(option.text);
                 setLoadingMembers(false);
             })
-            .catch((error) => console.error(error));
+            .catch((error) => {
+                console.error(error);
+                setLoadingMembers(false);
+            });
     }, []);
 
-    const pickSomeone = (membersOfGroup: GroupMember[]) => {
-        setSelectedMember(membersOfGroup[Math.floor(Math.random() * membersOfGroup.length)]);
+    const pickSomeone = (members: GroupMember[]) => {
+        setSelectedMember(members[Math.floor(Math.random() * members.length)]);
     };
 
     return (
@@ -81,9 +118,9 @@ export const PickReviewer = () => {
                         ) : null}
                     </div>
                     <Autocomplete.Menu
-                        items={groups as any}
+                        items={groupOptions}
                         selectedItemIds={[]}
-                        onSelectedChange={getMembersOfGroup as any}
+                        onSelectedChange={getMembersOfGroup as (items: GroupOption[] | GroupOption) => void}
                         loading={groups.length === 0}
                         aria-labelledby="autocomplete-label"
                     />

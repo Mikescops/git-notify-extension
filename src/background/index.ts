@@ -100,7 +100,7 @@ browser.runtime.onMessage.addListener((message: any) => {
     }
 
     if (message.type === 'getMembersOfGroup') {
-        return getMembersOfGroup(message.groupId);
+        return getMembersOfGroup(message.groupId, message.accountUuid);
     }
 
     if (message.type === 'updateRefreshRate') {
