@@ -32,7 +32,7 @@ Upgrading from 2.x migrates your existing token and host into the first account.
 | Reviews | Inbox |
 | --- | --- |
 | Merge requests assigned to you | Issues you are assigned to |
-| Merge requests you opened, including drafts | To-do list with mark as done |
+| Merge requests you opened, including drafts | To-do list with search and mark as done |
 | Pipeline status and unresolved threads | Starred and recent projects |
 | Several GitLab accounts in one popup | Alert badge for reviews, issues, or to-dos |
 
