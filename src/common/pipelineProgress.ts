@@ -164,7 +164,7 @@ export const groupStepsByStage = (steps: PipelineStep[]): PipelineStage[] => {
         .map(([name, stageSteps]) => ({ name, steps: stageSteps }));
 };
 
-const pipelineSortRank = (status: string): number => {
+export const pipelineSortRank = (status: string): number => {
     if (status === 'failed') {
         return 0;
     }

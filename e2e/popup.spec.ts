@@ -250,4 +250,61 @@ test.describe('popup', () => {
             await expectListScrolls(page);
         });
     });
+
+    test('search, filter, and sort merge requests and issues', async ({ openPopup }) => {
+        const page = await openPopup();
+        await applyStorage(page, {
+            configuration: defaultConfiguration,
+            accountData: denseAccountData,
+            globalError: null
+        });
+
+        const navCounter = (label: string) =>
+            visibleNavItem(page, label).locator('[data-component="counter"]');
+
+        await expect(page.getByRole('link', { name: 'Fix the pipeline timeout' })).toBeVisible();
+        await expect(page.getByRole('textbox', { name: /search merge requests/i })).toBeVisible();
+        await expect(page.locator('.mrItem')).toHaveCount(16);
+        await expect(navCounter('To Review')).toContainText('16');
+
+        await page.getByRole('textbox', { name: /search merge requests/i }).fill('pipeline timeout');
+        await expect(page.getByRole('link', { name: 'Fix the pipeline timeout' })).toBeVisible();
+        await expect(page.locator('.mrItem')).toHaveCount(1);
+        await expect(navCounter('To Review')).toContainText('16');
+
+        await page.getByRole('button', { name: 'Clear' }).click();
+        await expect(page.locator('.mrItem')).toHaveCount(16);
+
+        await page.getByRole('button', { name: 'Filter' }).click();
+        await page.getByRole('menuitemcheckbox', { name: 'Failed pipeline' }).click();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.mrItem')).toHaveCount(4);
+        await expect(navCounter('To Review')).toContainText('16');
+
+        await page.getByRole('button', { name: 'Clear' }).click();
+        await page.getByRole('button', { name: 'Sort' }).click();
+        await page.getByRole('menuitemradio', { name: 'Pipeline status' }).click();
+        await expect(page.locator('.mrItem')).toHaveCount(16);
+        await expectListScrolls(page);
+
+        await clickNavTab(page, 'Under Review');
+        await expect(page.getByRole('textbox', { name: /search merge requests/i })).toBeVisible();
+
+        await clickNavTab(page, 'Drafts');
+        await expect(page.getByRole('textbox', { name: /search merge requests/i })).toBeVisible();
+        await page.getByRole('button', { name: 'Filter' }).click();
+        await expect(page.getByRole('menuitemcheckbox', { name: 'Draft' })).toHaveCount(0);
+        await expect(page.getByRole('menuitemcheckbox', { name: 'Failed pipeline' })).toBeVisible();
+        await page.keyboard.press('Escape');
+
+        await clickNavTab(page, 'Issues');
+        await expect(page.getByRole('textbox', { name: /search issues/i })).toBeVisible();
+        await expect(page.locator('.mrItem')).toHaveCount(12);
+        await expect(navCounter('Issues')).toContainText('12');
+
+        await page.getByRole('textbox', { name: /search issues/i }).fill('login form');
+        await expect(page.getByRole('link', { name: 'Broken login form' })).toBeVisible();
+        await expect(page.locator('.mrItem')).toHaveCount(1);
+        await expect(navCounter('Issues')).toContainText('12');
+    });
 });

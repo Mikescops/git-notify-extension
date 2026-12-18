@@ -22,6 +22,7 @@ body {
 
 .containerStandalone .mrList {
     max-height: none;
+    min-height: 0;
     overflow: visible;
 }
 
@@ -93,8 +94,17 @@ body {
     overflow: overlay;
     /* Override default styles */
     padding: 6px 0 !important;
+    min-height: 220px;
     max-height: 434px;
     width: 100%;
+}
+
+.mrList.hasToolbar {
+    max-height: 386px;
+}
+
+.mrList.hasToolbar.hasFilterTokens {
+    max-height: 358px;
 }
 
 .mrItem {
@@ -574,6 +584,49 @@ body {
 
 .projectsSearch {
     padding: 8px 12px 4px;
+}
+
+.listToolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px 4px;
+}
+
+.listToolbarRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.listToolbarSearch {
+    flex: 1 1 180px;
+    min-width: 140px;
+}
+
+.listToolbarActions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+}
+
+.listToolbarButton[data-variant='invisible'] {
+    color: var(--fgColor-muted) !important;
+}
+
+.listToolbarTokens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+}
+
+.listToolbarClear {
+    color: var(--fgColor-muted) !important;
+    font-weight: 500 !important;
 }
 
 .projectMain {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorKeys, PipelineProgressRow, TabId } from '../../common/types';
 import { AppStatus } from '../types';
+import { createEmptyListQuery, type ListQuery } from '../listQuery';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
 
 import { PickReviewer } from '../pages/PickReviewer';
@@ -25,11 +26,25 @@ interface Props {
     onClosePipeline?: () => void;
 }
 
+type ListQueryTab = 'to_review' | 'under_review' | 'drafts' | 'issues';
+
+const emptyListQueries = (): Record<ListQueryTab, ListQuery> => ({
+    to_review: createEmptyListQuery(),
+    under_review: createEmptyListQuery(),
+    drafts: createEmptyListQuery(),
+    issues: createEmptyListQuery()
+});
+
 export const Content = (props: Props) => {
     const { appStatus, mrData, currentTab, error, pipelineFocus, onOpenPipeline, onClosePipeline } =
         props;
 
     const [draftInToReviewTab, setDraftInToReviewTab] = useState<boolean>(true);
+    const [listQueries, setListQueries] = useState<Record<ListQueryTab, ListQuery>>(emptyListQueries);
+
+    const updateListQuery = (tab: ListQueryTab, next: ListQuery) => {
+        setListQueries((current) => ({ ...current, [tab]: next }));
+    };
 
     const mapTabToErrorKey: Record<Exclude<TabId, 'pick' | 'projects' | 'pipelines'>, ErrorKeys> = {
         to_review: 'mrReceived',
@@ -113,7 +128,13 @@ export const Content = (props: Props) => {
         return (
             <>
                 {displayErrorsForCurrentTab()}
-                {(mrData.issues.length > 0 || !currentTabHasError) && <Issues issues={mrData.issues} />}
+                {(mrData.issues.length > 0 || !currentTabHasError) && (
+                    <Issues
+                        issues={mrData.issues}
+                        query={listQueries.issues}
+                        onQueryChange={(next) => updateListQuery('issues', next)}
+                    />
+                )}
             </>
         );
     }
@@ -143,11 +164,19 @@ export const Content = (props: Props) => {
         mergeRequestsToDisplay = mergeRequestsToDisplay?.filter((mr) => !mr.work_in_progress);
     }
 
+    const listTab: ListQueryTab = currentTab === 'under_review' || currentTab === 'drafts' ? currentTab : 'to_review';
+
     return (
         <>
             {displayErrorsForCurrentTab()}
             {(mergeRequestsToDisplay.length > 0 || !currentTabHasError) && (
-                <MergeRequests mergeRequests={mergeRequestsToDisplay} onOpenPipeline={onOpenPipeline} />
+                <MergeRequests
+                    mergeRequests={mergeRequestsToDisplay}
+                    query={listQueries[listTab]}
+                    onQueryChange={(next) => updateListQuery(listTab, next)}
+                    showDraftFilter={listTab !== 'drafts'}
+                    onOpenPipeline={onOpenPipeline}
+                />
             )}
         </>
     );

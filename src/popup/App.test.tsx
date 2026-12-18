@@ -90,6 +90,7 @@ describe('Popup App', () => {
         await seedSuccessfulPopup();
         render(<App />);
         expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: /search merge requests/i })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /to review/i })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Pipelines' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Projects' })).toBeInTheDocument();
@@ -178,9 +179,15 @@ describe('Popup App', () => {
 
         await user.click(screen.getByRole('link', { name: /issues/i }));
         expect(await screen.findByText('Broken login form')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: /search issues/i })).toBeInTheDocument();
 
         await user.click(screen.getByRole('link', { name: /to-dos/i }));
         expect(await screen.findByText('Ada Lovelace assigned you')).toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: /search merge requests/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: /search issues/i })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('link', { name: /to review/i }));
+        expect(await screen.findByRole('textbox', { name: /search merge requests/i })).toBeInTheDocument();
     });
 
     it('shows a fetch error banner instead of an empty inbox', async () => {
@@ -267,5 +274,21 @@ describe('Popup App', () => {
         expect(await screen.findByText('Fix the pipeline timeout')).toBeInTheDocument();
         expect(screen.queryByRole('textbox', { name: /search projects/i })).not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: /to review/i })).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('keeps search text when switching away from a list tab and back', async () => {
+        await seedSuccessfulPopup();
+        const user = userEvent.setup();
+        render(<App />);
+
+        const search = await screen.findByRole('textbox', { name: /search merge requests/i });
+        await user.type(search, 'timeout');
+        expect(search).toHaveValue('timeout');
+
+        await user.click(screen.getByRole('link', { name: /issues/i }));
+        expect(await screen.findByRole('textbox', { name: /search issues/i })).toHaveValue('');
+
+        await user.click(screen.getByRole('link', { name: /to review/i }));
+        expect(await screen.findByRole('textbox', { name: /search merge requests/i })).toHaveValue('timeout');
     });
 });
