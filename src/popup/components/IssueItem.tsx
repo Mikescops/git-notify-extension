@@ -5,13 +5,15 @@ import { AvatarWithTooltip } from './AvatarWithTooltip';
 import { calculateTimeElapsed, cleanupDescription, renderMarkdown } from '../helpers';
 import { createNewTab } from '../utils/createNewTab';
 import { ProjectName } from './ProjectName';
-import { IssueSchema, UserSchema } from '@gitbeaker/rest';
+import { UserSchema } from '@gitbeaker/rest';
+import { IssueWithAccount } from '../../common/types';
 
 interface Props {
-    issue: IssueSchema;
+    issue: IssueWithAccount;
+    showHost?: boolean;
 }
 
-export const IssueItem = ({ issue }: Props) => {
+export const IssueItem = ({ issue, showHost = false }: Props) => {
     const timeElapsed = calculateTimeElapsed(issue.created_at);
 
     const author = issue.author as UserSchema;
@@ -68,7 +70,13 @@ export const IssueItem = ({ issue }: Props) => {
                             textToCopy={issue.references.full}
                             projectName={issue.references.full}
                             label={'issue reference'}
+                            accountUuid={issue.accountUuid}
                         />
+                        {showHost && issue.accountHost ? (
+                            <Label size="small" variant="secondary" className="mrLabel labelMuted">
+                                {issue.accountHost}
+                            </Label>
+                        ) : null}
                         <Label size="small" variant="secondary" className={'mrLabel labelMuted'}>
                             <CommentDiscussionIcon /> &#160;{issue.user_notes_count}
                         </Label>

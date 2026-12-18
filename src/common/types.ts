@@ -1,6 +1,7 @@
 import {
     Gitlab,
     ExpandedMergeRequestSchema,
+    IssueSchema,
     MergeRequestLevelMergeRequestApprovalSchema,
     MergeRequestReviewerSchema,
     ApprovedByEntitySchema,
@@ -115,11 +116,26 @@ export interface Account {
     gitlabCE: boolean;
     token: string;
     address: string;
+    username?: string;
     draftInToReviewTab: boolean;
     hideArchivedProjectMergeRequests: boolean;
     projectDirectoryPrefix: string;
 }
 
-export interface TodoWithAccount extends TodoSchema {
+export interface AccountIdentity {
     accountUuid: string;
+    accountHost: string;
+}
+
+export interface MergeRequestWithAccount extends MergeRequestsDetails, AccountIdentity {}
+
+export interface IssueWithAccount extends IssueSchema, AccountIdentity {}
+
+export interface TodoWithAccount extends TodoSchema, AccountIdentity {}
+
+export interface PickReviewerGroup {
+    id: number;
+    name: string;
+    accountUuid: string;
+    accountHost: string;
 }

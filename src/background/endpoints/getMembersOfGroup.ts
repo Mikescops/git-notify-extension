@@ -4,9 +4,18 @@ import { ExpandedMergeRequestSchema, MemberSchema } from '@gitbeaker/rest';
 import { getConfiguration } from '../../common/storage';
 import { GroupMember } from '../../common/types';
 
-export const getMembersOfGroup = async (groupId: number): Promise<GroupMember[]> => {
+export const getMembersOfGroup = async (groupId: number, accountUuid?: string): Promise<GroupMember[]> => {
     const settings = await getConfiguration(['accounts']);
-    const gitlabApi = initGitlabApi({ account: settings.accounts[0] });
+    const accounts = settings.accounts ?? [];
+    const account = accountUuid
+        ? accounts.find((item) => item.uuid === accountUuid)
+        : undefined;
+
+    if (!account) {
+        throw new Error('Could not find the GitLab account for this group.');
+    }
+
+    const gitlabApi = initGitlabApi({ account });
     const groupMembers = (await gitlabApi.GroupMembers.all(groupId)) as MemberSchema[];
     const groupMembersWithCount = groupMembers.map((member) => {
         return { ...member, mergeRequestsCount: 0 };

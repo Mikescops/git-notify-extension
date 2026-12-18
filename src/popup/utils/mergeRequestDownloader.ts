@@ -1,14 +1,21 @@
-import { IssueSchema } from '@gitbeaker/rest';
+import { hostFromAddress } from '../../common/gitlabHost';
 import { getAccountData, getConfiguration } from '../../common/storage';
-import { ErrorKeys, MergeRequestsDetails, TodoWithAccount } from '../../common/types';
+import {
+    Account,
+    AccountIdentity,
+    ErrorKeys,
+    IssueWithAccount,
+    MergeRequestWithAccount,
+    TodoWithAccount
+} from '../../common/types';
 
 export interface MergeRequestSendMessageReply {
-    mrReceived: MergeRequestsDetails[];
+    mrReceived: MergeRequestWithAccount[];
     mrToReview: number;
-    mrGiven: MergeRequestsDetails[];
+    mrGiven: MergeRequestWithAccount[];
     mrReviewed: number;
-    myDrafts: MergeRequestsDetails[];
-    issues: IssueSchema[];
+    myDrafts: MergeRequestWithAccount[];
+    issues: IssueWithAccount[];
     todos: TodoWithAccount[];
     lastUpdateDateUnix: number;
     errors: {
@@ -16,6 +23,12 @@ export interface MergeRequestSendMessageReply {
         errors: Partial<Record<ErrorKeys, Error>>;
     }[];
 }
+
+const withAccount = <T>(item: T, account: Account): T & AccountIdentity => ({
+    ...item,
+    accountUuid: account.uuid,
+    accountHost: hostFromAddress(account.address)
+});
 
 // Function to fetch and merge data from all accounts
 export const getMergeRequestList = async (): Promise<MergeRequestSendMessageReply> => {
@@ -43,13 +56,13 @@ export const getMergeRequestList = async (): Promise<MergeRequestSendMessageRepl
             const data = await getAccountData(account.uuid);
 
             if (data) {
-                mergedData.mrReceived.push(...data.mrReceived);
+                mergedData.mrReceived.push(...data.mrReceived.map((mr) => withAccount(mr, account)));
                 mergedData.mrToReview += data.mrToReview;
-                mergedData.mrGiven.push(...data.mrGiven);
+                mergedData.mrGiven.push(...data.mrGiven.map((mr) => withAccount(mr, account)));
                 mergedData.mrReviewed += data.mrReviewed;
-                mergedData.myDrafts.push(...data.myDrafts);
-                mergedData.issues.push(...data.issues);
-                mergedData.todos.push(...data.todos.map((todo) => ({ ...todo, accountUuid: account.uuid })));
+                mergedData.myDrafts.push(...data.myDrafts.map((mr) => withAccount(mr, account)));
+                mergedData.issues.push(...data.issues.map((issue) => withAccount(issue, account)));
+                mergedData.todos.push(...data.todos.map((todo) => withAccount(todo, account)));
                 mergedData.lastUpdateDateUnix = Math.max(mergedData.lastUpdateDateUnix, data.lastUpdateDateUnix);
                 if (Object.keys(data.errors).length > 0) {
                     mergedData.errors.push({ uuid: account.uuid, errors: data.errors });

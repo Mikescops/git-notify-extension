@@ -1,11 +1,12 @@
 import * as browser from 'webextension-polyfill';
-import { useCallback } from 'react';
-import { Tooltip, ProgressBar, Button, LinkButton } from '@primer/react';
+import { useCallback, type MouseEvent } from 'react';
+import { Tooltip, ProgressBar, Button, LinkButton, ActionMenu, ActionList, IconButton } from '@primer/react';
 import { SyncIcon, VersionsIcon, PeopleIcon, GearIcon } from '@primer/octicons-react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
+import { uniqueAccountHosts } from '../../common/gitlabHost';
 import { getHumanReadableDate } from '../helpers';
 import { MergeRequestSendMessageReply } from '../utils/mergeRequestDownloader';
-import { TabId } from '../../common/types';
+import { Account, TabId } from '../../common/types';
 import { AppStatus } from '../types';
 import { createNewTab } from '../utils/createNewTab';
 
@@ -14,11 +15,14 @@ interface Props {
     mrData: MergeRequestSendMessageReply;
     appStatus: AppStatus;
     fetchData: (forceRefresh?: boolean) => void;
-    gitlabAddress: string;
+    accounts: Account[];
 }
 
+const dashboardUrl = (origin: string, path: 'projects' | 'groups'): string => `${origin}/dashboard/${path}`;
+
 export const Footer = (props: Props) => {
-    const { currentTab, mrData, appStatus, fetchData, gitlabAddress } = props;
+    const { currentTab, mrData, appStatus, fetchData, accounts } = props;
+    const hosts = uniqueAccountHosts(accounts);
 
     const openSettings = useCallback(() => browser.runtime.openOptionsPage(), []);
 
@@ -38,6 +42,63 @@ export const Footer = (props: Props) => {
         }
         return Math.floor(rate * 100);
     }, [appStatus, mrData, currentTab]);
+
+    const hostMenu = (path: 'projects' | 'groups', label: string, icon: typeof VersionsIcon) => {
+        if (hosts.length === 0) {
+            return null;
+        }
+
+        const IconVisual = icon;
+
+        if (hosts.length === 1) {
+            const url = dashboardUrl(hosts[0].origin, path);
+            return (
+                <Tooltip type="label" text={label} direction="n">
+                    <LinkButton
+                        href={url}
+                        aria-label={label}
+                        onClick={(event: MouseEvent<HTMLElement>) => createNewTab(event, url)}
+                        variant="default"
+                        size="small"
+                        className="footerButton"
+                    >
+                        <IconVisual />
+                    </LinkButton>
+                </Tooltip>
+            );
+        }
+
+        return (
+            <ActionMenu>
+                <ActionMenu.Anchor>
+                    <IconButton
+                        icon={icon}
+                        aria-label={label}
+                        variant="default"
+                        size="small"
+                        className="footerButton"
+                    />
+                </ActionMenu.Anchor>
+                <ActionMenu.Overlay width="medium" align="end">
+                    <ActionList>
+                        {hosts.map((host) => {
+                            const url = dashboardUrl(host.origin, path);
+                            return (
+                                <ActionList.Item
+                                    key={`${path}-${host.host}`}
+                                    onSelect={() => {
+                                        void browser.tabs.create({ url, active: true });
+                                    }}
+                                >
+                                    {host.host}
+                                </ActionList.Item>
+                            );
+                        })}
+                    </ActionList>
+                </ActionMenu.Overlay>
+            </ActionMenu>
+        );
+    };
 
     return (
         <div className="footer">
@@ -74,33 +135,8 @@ export const Footer = (props: Props) => {
                     </Button>
                 </Tooltip>
 
-                <Tooltip type="label" text={'Open your projects'} direction="n">
-                    <LinkButton
-                        href={gitlabAddress + '/dashboard/projects'}
-                        onClick={(event: React.MouseEvent<HTMLElement>) =>
-                            createNewTab(event, gitlabAddress + '/dashboard/projects')
-                        }
-                        variant="default"
-                        size="small"
-                        className="footerButton"
-                    >
-                        <VersionsIcon />
-                    </LinkButton>
-                </Tooltip>
-
-                <Tooltip type="label" text={'Open your groups'} direction="n">
-                    <LinkButton
-                        href={gitlabAddress + '/dashboard/groups'}
-                        onClick={(event: React.MouseEvent<HTMLElement>) =>
-                            createNewTab(event, gitlabAddress + '/dashboard/groups')
-                        }
-                        variant="default"
-                        size="small"
-                        className="footerButton"
-                    >
-                        <PeopleIcon />
-                    </LinkButton>
-                </Tooltip>
+                {hostMenu('projects', 'Open your projects', VersionsIcon)}
+                {hostMenu('groups', 'Open your groups', PeopleIcon)}
 
                 <Button onClick={openSettings} variant="default" size="small">
                     <GearIcon /> Options

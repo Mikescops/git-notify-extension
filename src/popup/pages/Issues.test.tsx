@@ -3,17 +3,17 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IssueSchema } from '@gitbeaker/rest';
+import { IssueWithAccount } from '../../common/types';
 import { testAccount, testIssue, testUser } from '../../test/fixtures';
 import { resetStorage, seedConfiguration } from '../../test/storage';
 import { createEmptyListQuery, type ListQuery } from '../listQuery';
 import { Issues } from './Issues';
 
-const issue = (overrides: Record<string, unknown> = {}): IssueSchema =>
+const issue = (overrides: Record<string, unknown> = {}): IssueWithAccount =>
     ({
         ...testIssue,
         ...overrides
-    }) as IssueSchema;
+    }) as IssueWithAccount;
 
 const login = issue({
     id: 1,
@@ -33,7 +33,7 @@ const safari = issue({
     author: { ...testUser, name: 'Margaret Hamilton' }
 });
 
-const Harness = ({ items = [login, safari] }: { items?: IssueSchema[] }): JSX.Element => {
+const Harness = ({ items = [login, safari] }: { items?: IssueWithAccount[] }): JSX.Element => {
     const [query, setQuery] = useState<ListQuery>(createEmptyListQuery());
     return (
         <ThemeProvider>

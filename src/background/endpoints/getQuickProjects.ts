@@ -1,4 +1,5 @@
 import { GITLAB_QUERY_QUICK_PROJECTS } from '../../common/gitlabQueries';
+import { hostFromAddress } from '../../common/gitlabHost';
 import { getConfiguration } from '../../common/storage';
 import { readGitlabQueryCache, runGitlabQuery } from '../../common/storage/gitlabQueryCache';
 import { Account, QuickProject, QuickProjectsList } from '../../common/types';
@@ -20,15 +21,6 @@ export type GitlabProjectFields = {
 export type AccountProjectsFetch = {
     favorites: QuickProject[] | null;
     workedOn: QuickProject[] | null;
-};
-
-export const hostFromAddress = (address: string): string => {
-    try {
-        const withProtocol = address.startsWith('http') ? address : `https://${address}`;
-        return new URL(withProtocol).host;
-    } catch {
-        return address.replace(/\/$/, '');
-    }
 };
 
 const sortByActivity = (projects: QuickProject[]): QuickProject[] =>

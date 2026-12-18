@@ -1,5 +1,4 @@
-import { IssueSchema, TodoSchema } from '@gitbeaker/rest';
-import { Account, MergeRequestsDetails } from '../common/types';
+import { Account, IssueWithAccount, MergeRequestWithAccount, TodoWithAccount } from '../common/types';
 
 export const ACCOUNT_UUID = 'test-account-uuid';
 
@@ -57,8 +56,10 @@ export const testMergeRequest = {
         user_has_approved: false,
         approved: false,
         approved_by: []
-    }
-} as unknown as MergeRequestsDetails;
+    },
+    accountUuid: ACCOUNT_UUID,
+    accountHost: 'gitlab.example.com'
+} as unknown as MergeRequestWithAccount;
 
 export const testIssue = {
     id: 202,
@@ -72,8 +73,10 @@ export const testIssue = {
     labels: ['bug'],
     references: { full: 'group/project#9', relative: '#9', short: '#9' },
     author: testUser,
-    assignees: [testUser]
-} as unknown as IssueSchema;
+    assignees: [testUser],
+    accountUuid: ACCOUNT_UUID,
+    accountHost: 'gitlab.example.com'
+} as unknown as IssueWithAccount;
 
 export const testTodo = {
     id: 303,
@@ -84,5 +87,6 @@ export const testTodo = {
     author: testUser,
     target_type: 'MergeRequest',
     target: { iid: 7 },
-    accountUuid: ACCOUNT_UUID
-} as unknown as TodoSchema;
+    accountUuid: ACCOUNT_UUID,
+    accountHost: 'gitlab.example.com'
+} as unknown as TodoWithAccount;

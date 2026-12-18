@@ -3,18 +3,18 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MergeRequestsDetails } from '../../common/types';
+import { MergeRequestWithAccount } from '../../common/types';
 import { testAccount, testMergeRequest, testUser } from '../../test/fixtures';
 import { resetBrowserMocks } from '../../test/browser';
 import { resetStorage, seedConfiguration } from '../../test/storage';
 import { createEmptyListQuery, type ListQuery } from '../listQuery';
 import { MergeRequests } from './MergeRequests';
 
-const mr = (overrides: Record<string, unknown> = {}): MergeRequestsDetails =>
+const mr = (overrides: Record<string, unknown> = {}): MergeRequestWithAccount =>
     ({
         ...testMergeRequest,
         ...overrides
-    }) as MergeRequestsDetails;
+    }) as MergeRequestWithAccount;
 
 const timeoutMr = mr({
     id: 1,
@@ -40,7 +40,7 @@ const storageMr = mr({
     references: { full: 'pixelswap/web!9', relative: '!9', short: '!9' }
 });
 
-const Harness = ({ items = [timeoutMr, storageMr] }: { items?: MergeRequestsDetails[] }): JSX.Element => {
+const Harness = ({ items = [timeoutMr, storageMr] }: { items?: MergeRequestWithAccount[] }): JSX.Element => {
     const [query, setQuery] = useState<ListQuery>(createEmptyListQuery());
     return (
         <ThemeProvider>
@@ -141,6 +141,28 @@ describe('MergeRequests', () => {
         expect(screen.queryByRole('menuitemcheckbox', { name: 'Draft' })).not.toBeInTheDocument();
         expect(screen.queryByRole('menuitemcheckbox', { name: 'Ready' })).not.toBeInTheDocument();
         expect(screen.getByRole('menuitemcheckbox', { name: 'Failed pipeline' })).toBeInTheDocument();
+    });
+
+    it('shows the host when merge requests come from more than one GitLab', () => {
+        render(
+            <ThemeProvider>
+                <MergeRequests
+                    mergeRequests={[
+                        timeoutMr,
+                        mr({
+                            ...storageMr,
+                            accountUuid: 'other-account',
+                            accountHost: 'gitlab.company.com'
+                        })
+                    ]}
+                    query={createEmptyListQuery()}
+                    onQueryChange={() => undefined}
+                />
+            </ThemeProvider>
+        );
+
+        expect(screen.getByText('gitlab.example.com')).toBeInTheDocument();
+        expect(screen.getByText('gitlab.company.com')).toBeInTheDocument();
     });
 
     it('shows the caught-up empty state when the list is empty', () => {

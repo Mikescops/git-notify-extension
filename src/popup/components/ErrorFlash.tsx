@@ -3,14 +3,14 @@ import { Banner } from '@primer/react';
 
 interface Props {
     error: Error;
-    accountUuid?: string;
+    accountLabel?: string;
     compact?: boolean;
     className?: string;
     onDismiss?: () => void;
 }
 
 export const ErrorFlash = (props: Props): JSX.Element => {
-    const { error, accountUuid, compact, className, onDismiss } = props;
+    const { error, accountLabel, compact, className, onDismiss } = props;
     const classes = ['errorFlash', compact ? 'errorFlashCompact' : '', className].filter(Boolean).join(' ');
 
     return (
@@ -19,7 +19,7 @@ export const ErrorFlash = (props: Props): JSX.Element => {
             variant="critical"
             layout={compact ? 'compact' : 'default'}
             title={error.message}
-            description={accountUuid ? `Account ${accountUuid}` : undefined}
+            description={accountLabel}
             onDismiss={onDismiss}
         />
     );

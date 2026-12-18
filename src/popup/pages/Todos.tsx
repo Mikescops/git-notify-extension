@@ -53,7 +53,7 @@ export const Todos = (props: Props): JSX.Element => {
             {error ? <ErrorFlash error={error} compact onDismiss={() => setError(undefined)} /> : null}
             <ActionList className={'mrList'} role="list" variant="full">
                 {props.todos.map((todo: TodoWithAccount) => (
-                    <TodoItem todo={todo} key={todo.id} />
+                    <TodoItem todo={todo} key={`${todo.accountUuid}-${todo.id}`} />
                 ))}
             </ActionList>
         </>

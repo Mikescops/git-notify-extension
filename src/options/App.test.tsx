@@ -83,6 +83,18 @@ describe('Options App', () => {
         expect(await screen.findByRole('checkbox', { name: 'Sum into one number' })).not.toBeChecked();
     });
 
+    it('shows username and host instead of the account uuid', async () => {
+        await seedConfiguration({
+            accounts: [{ ...testAccount, username: 'ada' }]
+        });
+        const { App } = await import('./App');
+        render(<App />);
+
+        expect(await screen.findByText('@ada · gitlab.example.com')).toBeInTheDocument();
+        expect(screen.queryByText(/Uuid:/)).not.toBeInTheDocument();
+        expect(screen.queryByText(testAccount.uuid)).not.toBeInTheDocument();
+    });
+
     it('adds an account', async () => {
         await seedConfiguration({ accounts: [] });
         const { App } = await import('./App');
@@ -90,11 +102,12 @@ describe('Options App', () => {
         render(<App />);
 
         expect(await screen.findByDisplayValue('60')).toBeInTheDocument();
-        expect(screen.queryByText(/Uuid:/)).not.toBeInTheDocument();
+        expect(screen.queryByText('New account')).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Add account' }));
 
-        expect(await screen.findByText(/Uuid:/)).toBeInTheDocument();
+        expect(await screen.findByText('New account')).toBeInTheDocument();
+        expect(screen.queryByText(/Uuid:/)).not.toBeInTheDocument();
     });
 
     it('hides a tab and persists hiddenTabs', async () => {

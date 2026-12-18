@@ -1,13 +1,14 @@
 import { useMemo, type JSX } from 'react';
 import { ActionList } from '@primer/react';
-import { IssueSchema } from '@gitbeaker/rest';
 import { EmptyItems } from '../components/EmptyItems';
 import { IssueItem } from '../components/IssueItem';
 import { ListToolbar } from '../components/ListToolbar';
+import { hasMultipleHosts } from '../../common/gitlabHost';
+import { IssueWithAccount } from '../../common/types';
 import { applyListQuery, isListQueryActive, uniqueLabels, uniqueProjects, type ListQuery } from '../listQuery';
 
 interface Props {
-    issues: IssueSchema[];
+    issues: IssueWithAccount[];
     query: ListQuery;
     onQueryChange: (next: ListQuery) => void;
 }
@@ -17,6 +18,7 @@ export const Issues = (props: Props): JSX.Element => {
     const visible = useMemo(() => applyListQuery(issues ?? [], query, 'issue'), [issues, query]);
     const projects = useMemo(() => uniqueProjects(issues ?? []), [issues]);
     const labels = useMemo(() => uniqueLabels(issues ?? []), [issues]);
+    const showHost = useMemo(() => hasMultipleHosts(issues ?? []), [issues]);
 
     if (!issues || issues.length === 0) {
         return <EmptyItems />;
@@ -43,8 +45,8 @@ export const Issues = (props: Props): JSX.Element => {
                 </div>
             ) : (
                 <ActionList className={listClass} role="list" variant="full">
-                    {visible.map((issue: IssueSchema) => (
-                        <IssueItem issue={issue} key={issue.id} />
+                    {visible.map((issue) => (
+                        <IssueItem issue={issue} key={`${issue.accountUuid}-${issue.id}`} showHost={showHost} />
                     ))}
                 </ActionList>
             )}

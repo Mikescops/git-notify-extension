@@ -1,4 +1,4 @@
-import { MergeRequestsDetails, PipelineProgressRow, PipelineStage, PipelineStep } from './types';
+import { AccountIdentity, MergeRequestsDetails, PipelineProgressRow, PipelineStage, PipelineStep } from './types';
 
 export const PIPELINE_POLL_INTERVAL_MS = 15_000;
 export const PIPELINE_JOBS_CONCURRENCY = 4;
@@ -76,8 +76,10 @@ export const toPipelineSource = (
     };
 };
 
-export const pipelinePreviewFromMergeRequest = (mr: MergeRequestsDetails): PipelineProgressRow | null => {
-    const source = toPipelineSource('preview', '', mr);
+export const pipelinePreviewFromMergeRequest = (
+    mr: MergeRequestsDetails & Partial<AccountIdentity>
+): PipelineProgressRow | null => {
+    const source = toPipelineSource(mr.accountUuid ?? 'preview', mr.accountHost ?? '', mr);
     if (!source) {
         return null;
     }
@@ -90,9 +92,15 @@ export const pipelinePreviewFromMergeRequest = (mr: MergeRequestsDetails): Pipel
 export const findPipelineRow = (
     rows: PipelineProgressRow[],
     pipelineId: number,
-    projectId: number
+    projectId: number,
+    accountUuid?: string
 ): PipelineProgressRow | undefined =>
-    rows.find((row) => row.pipeline.id === pipelineId && row.pipeline.projectId === projectId);
+    rows.find(
+        (row) =>
+            row.pipeline.id === pipelineId &&
+            row.pipeline.projectId === projectId &&
+            (accountUuid === undefined || row.accountUuid === accountUuid)
+    );
 
 export const dedupePipelineSources = (sources: PipelineSource[]): PipelineSource[] => {
     const seen = new Set<string>();
@@ -126,7 +134,9 @@ export const collectPipelineSources = (
     return dedupePipelineSources(sources);
 };
 
-export const countAttentionPipelines = (mergeRequests: MergeRequestsDetails[]): number => {
+export const countAttentionPipelines = (
+    mergeRequests: Array<MergeRequestsDetails & Partial<AccountIdentity>>
+): number => {
     const seen = new Set<string>();
     let count = 0;
     for (const mergeRequest of mergeRequests) {
@@ -134,7 +144,7 @@ export const countAttentionPipelines = (mergeRequests: MergeRequestsDetails[]): 
         if (!pipeline) {
             continue;
         }
-        const key = `${pipeline.project_id}:${pipeline.id}`;
+        const key = `${mergeRequest.accountUuid ?? ''}:${pipeline.project_id}:${pipeline.id}`;
         if (seen.has(key)) {
             continue;
         }
