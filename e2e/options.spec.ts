@@ -27,4 +27,28 @@ test.describe('options', () => {
             await expect(page.locator('.accountIdentity')).toHaveCount(2);
         });
     });
+
+    test('nickname, test connection, and confirm remove', async ({ openOptions }) => {
+        const page = await openOptions();
+        await applyStorage(page, {
+            configuration: defaultConfiguration,
+            globalError: null
+        });
+
+        await page.getByRole('textbox', { name: 'gitlab-nickname' }).fill('Work');
+        await expect(page.locator('.accountIdentity')).toHaveText('Work · gitlab.example.com');
+
+        await page.getByRole('button', { name: 'Test connection', exact: true }).click();
+        await expect(page.getByText('Connected as @ada')).toBeVisible();
+
+        await page.getByRole('button', { name: 'Remove this account' }).click();
+        await expect(page.getByRole('alertdialog', { name: 'Remove this account?' })).toBeVisible();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+        await expect(page.locator('.accountIdentity')).toHaveText('Work · gitlab.example.com');
+
+        await page.getByRole('button', { name: 'Remove this account' }).click();
+        await page.getByRole('button', { name: 'Remove', exact: true }).click();
+        await expect(page.locator('.accountIdentity')).toHaveCount(0);
+    });
 });

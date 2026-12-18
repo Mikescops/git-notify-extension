@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Keyboard shortcuts to open the popup (`Ctrl+Shift+G`) and refresh GitLab data (`Ctrl+Shift+U`); remap them in the browser shortcut settings.
+- Optional account nickname in Options. Test connection now shows the logged-in GitLab username.
+- Confirmation before removing an account.
+
+### Changed
+
+- Merge request badges use `detailed_merge_status` instead of deprecated `merge_status`.
+- Token tooltip and README now say `api` is needed to mark to-dos as done, while `read_api` is enough to list data.
+
 ## 3.0.0
 
 ### Breaking

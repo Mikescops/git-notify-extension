@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getConfiguration } from '../common/storage';
@@ -184,5 +184,74 @@ describe('Options App', () => {
             expect(settings.accounts[0].hideArchivedProjectMergeRequests).toBe(true);
         });
         expect(checkbox).toBeChecked();
+    });
+
+    it('shows a nickname in the account identity', async () => {
+        await seedConfiguration({
+            accounts: [{ ...testAccount, username: 'ada', nickname: 'Work' }]
+        });
+        const { App } = await import('./App');
+        render(<App />);
+
+        expect(await screen.findByText('Work · gitlab.example.com')).toBeInTheDocument();
+        expect(screen.queryByText('@ada · gitlab.example.com')).not.toBeInTheDocument();
+    });
+
+    it('saves a nickname from the account card', async () => {
+        await seedConfiguration({ accounts: [testAccount] });
+        const { App } = await import('./App');
+        render(<App />);
+
+        const nickname = await screen.findByRole('textbox', { name: 'gitlab-nickname' });
+        fireEvent.change(nickname, { target: { value: 'Work' } });
+
+        await waitFor(async () => {
+            const settings = await getConfiguration(['accounts']);
+            expect(settings.accounts[0].nickname).toBe('Work');
+        });
+        expect(await screen.findByText('Work · gitlab.example.com')).toBeInTheDocument();
+    });
+
+    it('shows the logged-in user after a successful connection test', async () => {
+        await seedConfiguration({ accounts: [testAccount] });
+        const { App } = await import('./App');
+        const user = userEvent.setup();
+        render(<App />);
+
+        await user.click(await screen.findByRole('button', { name: 'Test connection' }));
+
+        expect(await screen.findByText('Connected as @ada')).toBeInTheDocument();
+        expect(await screen.findByText('@ada · gitlab.example.com')).toBeInTheDocument();
+        expect(sendMessage).toHaveBeenCalledWith({ type: 'testAccount', accountUuid: testAccount.uuid });
+    });
+
+    it('asks for confirmation before removing an account', async () => {
+        await seedConfiguration({ accounts: [{ ...testAccount, username: 'ada' }] });
+        const { App } = await import('./App');
+        const user = userEvent.setup();
+        render(<App />);
+
+        expect(await screen.findByText('@ada · gitlab.example.com')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Remove this account' }));
+        expect(await screen.findByRole('alertdialog', { name: 'Remove this account?' })).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Stored merge requests, issues, and to-dos for @ada · gitlab.example.com will be cleared.'
+            )
+        ).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(screen.getByText('@ada · gitlab.example.com')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Remove this account' }));
+        await user.click(await screen.findByRole('button', { name: 'Remove' }));
+
+        await waitFor(async () => {
+            const settings = await getConfiguration(['accounts']);
+            expect(settings.accounts).toHaveLength(0);
+        });
+        expect(screen.queryByText('@ada · gitlab.example.com')).not.toBeInTheDocument();
     });
 });

@@ -105,7 +105,11 @@ export const MergeRequestItem = ({ mr, showHost = false, onOpenPipeline }: Props
                             pipeline={mr.pipeline}
                             onOpen={onOpenPipeline ? openPipeline : undefined}
                         />
-                        <MergeBadge mergeStatus={mr.merge_status} mrApproved={Boolean(mr.approvals.approved)} />
+                        <MergeBadge
+                            mergeStatus={mr.merge_status}
+                            detailedMergeStatus={mr.detailed_merge_status}
+                            mrApproved={Boolean(mr.approvals.approved)}
+                        />
                         <Label
                             size="small"
                             variant={mr.blocking_discussions_resolved ? 'secondary' : undefined}

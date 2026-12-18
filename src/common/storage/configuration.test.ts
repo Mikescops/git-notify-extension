@@ -89,6 +89,24 @@ describe('getConfiguration', () => {
         expect(again.accounts[0].uuid).toBe(settings.accounts[0].uuid);
     });
 
+    it('drops an empty nickname', async () => {
+        await seedConfiguration({
+            accounts: [{ ...testAccount, nickname: '' }]
+        });
+
+        const settings = await getConfiguration(['accounts']);
+        expect(settings.accounts[0].nickname).toBeUndefined();
+    });
+
+    it('keeps a nickname', async () => {
+        await seedConfiguration({
+            accounts: [{ ...testAccount, nickname: 'Work' }]
+        });
+
+        const settings = await getConfiguration(['accounts']);
+        expect(settings.accounts[0].nickname).toBe('Work');
+    });
+
     it('normalizes a missing archived MR filter to false', async () => {
         const accountWithoutFlag = {
             uuid: testAccount.uuid,

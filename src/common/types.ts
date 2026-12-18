@@ -117,6 +117,7 @@ export interface Account {
     token: string;
     address: string;
     username?: string;
+    nickname?: string;
     draftInToReviewTab: boolean;
     hideArchivedProjectMergeRequests: boolean;
     projectDirectoryPrefix: string;

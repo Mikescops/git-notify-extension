@@ -30,6 +30,20 @@ describe('accountDisplayLabel', () => {
         );
     });
 
+    it('prefers a nickname over the GitLab username', () => {
+        expect(
+            accountDisplayLabel({
+                nickname: 'Work',
+                username: 'ada',
+                address: 'https://gitlab.example.com'
+            })
+        ).toBe('Work · gitlab.example.com');
+    });
+
+    it('shows a nickname without a host', () => {
+        expect(accountDisplayLabel({ nickname: 'Work', address: '' })).toBe('Work');
+    });
+
     it('shows the host until a username is known', () => {
         expect(accountDisplayLabel({ address: 'https://gitlab.example.com' })).toBe('gitlab.example.com');
     });

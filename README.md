@@ -36,6 +36,19 @@ Upgrading from 2.x migrates your existing token and host into the first account.
 | Pipeline status and unresolved threads | Starred and recent projects |
 | Several GitLab accounts in one popup | Alert badge for reviews, issues, or to-dos |
 
+## Keyboard shortcuts
+
+| Action | Default |
+| --- | --- |
+| Open the popup | Ctrl+Shift+G (Command+Shift+G on macOS) |
+| Refresh GitLab data | Ctrl+Shift+U (Command+Shift+U on macOS) |
+
+Remap these in the browser’s extension shortcut settings (`chrome://extensions/shortcuts` in Chrome or Edge, **about:addons** → Manage Extension Shortcuts in Firefox).
+
+## Personal access tokens
+
+Give the token the `api` scope so you can mark to-dos as done. `read_api` is enough to list merge requests, issues, and to-dos. Test connection can succeed with `read_api`, but **Done** will fail.
+
 ## Screenshots
 
 <p align="center">

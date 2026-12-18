@@ -31,5 +31,20 @@
             "extension_ids": []
         }
     ],
-    "permissions": ["storage", "alarms", "unlimitedStorage"]
+    "permissions": ["storage", "alarms", "unlimitedStorage"],
+    "commands": {
+        "_execute_action": {
+            "suggested_key": {
+                "default": "Ctrl+Shift+G",
+                "mac": "Command+Shift+G"
+            }
+        },
+        "refresh": {
+            "suggested_key": {
+                "default": "Ctrl+Shift+U",
+                "mac": "Command+Shift+U"
+            },
+            "description": "Refresh GitLab data"
+        }
+    }
 }

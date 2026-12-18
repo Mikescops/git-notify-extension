@@ -15,7 +15,7 @@ export const defaultSendMessage = async (message: { type?: string }) => {
         return true;
     }
     if (message?.type === 'testAccount') {
-        return true;
+        return { ok: true, username: 'ada' };
     }
     if (message?.type === 'getProjectsList') {
         const emptyGroups: PickReviewerGroup[] = [];
@@ -92,6 +92,7 @@ export const alarmsCreate = vi.fn(
 export const alarmsClear = vi.fn(async (name: string) => alarmStore.delete(name));
 
 export const alarmsOnAlarmAddListener = vi.fn();
+export const commandsOnCommandAddListener = vi.fn();
 
 const localStorageData: Record<string, unknown> = {};
 
@@ -166,6 +167,11 @@ export const browserMock = {
             addListener: alarmsOnAlarmAddListener
         }
     },
+    commands: {
+        onCommand: {
+            addListener: commandsOnCommandAddListener
+        }
+    },
     storage: {
         local: {
             get: storageLocalGet,
@@ -196,6 +202,7 @@ export const resetBrowserMocks = () => {
     alarmsCreate.mockClear();
     alarmsClear.mockClear();
     alarmsOnAlarmAddListener.mockClear();
+    commandsOnCommandAddListener.mockClear();
     alarmStore.clear();
     storageLocalGet.mockClear();
     storageLocalSet.mockClear();

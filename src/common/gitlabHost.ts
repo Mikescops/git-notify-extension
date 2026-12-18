@@ -24,8 +24,14 @@ export const originFromAddress = (address: string): string => {
     }
 };
 
-export const accountDisplayLabel = (account: Pick<Account, 'username' | 'address'>): string => {
+export const accountDisplayLabel = (account: Pick<Account, 'username' | 'address' | 'nickname'>): string => {
     const host = hostFromAddress(account.address);
+    if (account.nickname && host) {
+        return `${account.nickname} · ${host}`;
+    }
+    if (account.nickname) {
+        return account.nickname;
+    }
     if (account.username && host) {
         return `@${account.username} · ${host}`;
     }

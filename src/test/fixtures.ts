@@ -33,6 +33,7 @@ export const testMergeRequest = {
     work_in_progress: false,
     draft: false,
     merge_status: 'can_be_merged',
+    detailed_merge_status: 'mergeable',
     user_notes_count: 3,
     blocking_discussions_resolved: true,
     labels: ['ci'],

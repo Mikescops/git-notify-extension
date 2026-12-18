@@ -14,15 +14,13 @@ import { FETCH_ALARM_NAME, ensureFetchAlarm } from './schedule.js';
 
 logger('Background script loaded');
 
+const REFRESH_COMMAND = 'refresh';
+
 const notifyDataUpdated = () => {
     void browser.runtime.sendMessage({ type: 'gitlabDataUpdated' }).catch(() => undefined);
 };
 
-browser.alarms.onAlarm.addListener(async (alarm) => {
-    if (alarm.name !== FETCH_ALARM_NAME) {
-        return;
-    }
-
+const refreshGitLabData = async () => {
     try {
         await routine({});
         await setGlobalError(null);
@@ -31,6 +29,20 @@ browser.alarms.onAlarm.addListener(async (alarm) => {
         if (error instanceof Error) {
             await setGlobalError(error);
         }
+    }
+};
+
+browser.alarms.onAlarm.addListener(async (alarm) => {
+    if (alarm.name !== FETCH_ALARM_NAME) {
+        return;
+    }
+
+    await refreshGitLabData();
+});
+
+browser.commands.onCommand.addListener((command) => {
+    if (command === REFRESH_COMMAND) {
+        void refreshGitLabData();
     }
 });
 
@@ -73,12 +85,17 @@ browser.runtime.onMessage.addListener((message: any) => {
             try {
                 const { collectedErrors } = await routine({ accountUuids: [message.accountUuid] });
                 await setGlobalError(null);
-                return collectedErrors.length === 0;
+                const settings = await getConfiguration(['accounts']);
+                const account = settings.accounts?.find((item) => item.uuid === message.accountUuid);
+                return {
+                    ok: collectedErrors.length === 0,
+                    username: account?.username
+                };
             } catch (error) {
                 if (error instanceof Error) {
                     await setGlobalError(error);
                 }
-                return false;
+                return { ok: false };
             }
         })();
     }

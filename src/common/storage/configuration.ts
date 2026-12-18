@@ -14,6 +14,7 @@ const normalizeAccount = (account: Partial<Account>): Account => ({
     token: account.token ?? '',
     address: account.address ?? '',
     username: typeof account.username === 'string' && account.username ? account.username : undefined,
+    nickname: typeof account.nickname === 'string' && account.nickname ? account.nickname : undefined,
     gitlabCE: Boolean(account.gitlabCE),
     draftInToReviewTab: Boolean(account.draftInToReviewTab),
     hideArchivedProjectMergeRequests: Boolean(account.hideArchivedProjectMergeRequests),

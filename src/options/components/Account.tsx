@@ -6,9 +6,20 @@ import {
     ServerIcon,
     FileDirectoryIcon,
     PackageDependenciesIcon,
+    TagIcon,
     TrashIcon
 } from '@primer/octicons-react';
-import { Button, Checkbox, Flash, FormControl, Link, Text, TextInput, Tooltip } from '@primer/react';
+import {
+    Button,
+    Checkbox,
+    ConfirmationDialog,
+    Flash,
+    FormControl,
+    Link,
+    Text,
+    TextInput,
+    Tooltip
+} from '@primer/react';
 import { TooltipTrigger } from '../../common/components/TooltipTrigger';
 import { accountDisplayLabel } from '../../common/gitlabHost';
 import { Account } from '../../common/types';
@@ -20,8 +31,20 @@ interface Props {
     removeAccount: () => void;
 }
 
+interface TestAccountResult {
+    ok: boolean;
+    username?: string;
+}
+
+const TOKEN_SCOPE_TOOLTIP =
+    'Click to open GitLab documentation. Use the \'api\' scope to mark to-dos as done. ' +
+    '\'read_api\' is enough to list merge requests, issues, and to-dos; Test connection can succeed ' +
+    'with read_api, but Done will fail.';
+
 export const AccountConfiguration = (props: Props) => {
     const [testSuccess, setTestSuccess] = useState<boolean | null>(null);
+    const [connectedUsername, setConnectedUsername] = useState<string | undefined>();
+    const [confirmRemove, setConfirmRemove] = useState(false);
 
     const [account, setAccount] = useState<Account>(props.account);
 
@@ -30,11 +53,31 @@ export const AccountConfiguration = (props: Props) => {
         setAccount({ ...account, ...data });
     };
 
-    const testConnection = (accountUuid: string) => {
-        browser.runtime
-            .sendMessage({ type: 'testAccount', accountUuid })
-            .then((success) => setTestSuccess(Boolean(success)));
+    const parseTestResult = (value: unknown): TestAccountResult => {
+        if (typeof value !== 'object' || value === null) {
+            return { ok: false };
+        }
+        const result = value as { ok?: unknown; username?: unknown };
+        return {
+            ok: Boolean(result.ok),
+            username: typeof result.username === 'string' ? result.username : undefined
+        };
     };
+
+    const testConnection = (accountUuid: string) => {
+        browser.runtime.sendMessage({ type: 'testAccount', accountUuid }).then((value: unknown) => {
+            const result = parseTestResult(value);
+            setTestSuccess(result.ok);
+            if (result.ok && result.username) {
+                setConnectedUsername(result.username);
+                setAccount((current) => ({ ...current, username: result.username }));
+            }
+        });
+    };
+
+    const successMessage = connectedUsername
+        ? `Connected as @${connectedUsername}`
+        : 'Connection successful';
 
     return (
         <div className="accountCard">
@@ -42,16 +85,23 @@ export const AccountConfiguration = (props: Props) => {
                 {accountDisplayLabel(account)}
             </Text>
             <FormControl>
+                <FormControl.Label>Nickname</FormControl.Label>
+                <TextInput
+                    leadingVisual={TagIcon}
+                    block
+                    name="gitlab-nickname"
+                    value={account.nickname ?? ''}
+                    placeholder="Work"
+                    onChange={(e) => setAccountConfiguration({ nickname: e.target.value })}
+                    aria-label="gitlab-nickname"
+                    className="fullWidthInput"
+                />
+            </FormControl>
+            <FormControl>
                 <FormControl.Label>
                     Personal GitLab Token{' '}
                     <Link href="https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html" target="_blank">
-                        <Tooltip
-                            type="label"
-                            text={
-                                'Click to open GitLab documentation. The extension requires \'api\' right ' +
-                                '(or just \'read_api\' but all write operations will fail).'
-                            }
-                        >
+                        <Tooltip type="label" text={TOKEN_SCOPE_TOOLTIP}>
                             <TooltipTrigger>
                                 <InfoIcon size={15} className="infoIcon" />
                             </TooltipTrigger>
@@ -167,17 +217,33 @@ export const AccountConfiguration = (props: Props) => {
                 >
                     Test connection
                 </Button>
-                <Button onClick={props.removeAccount} variant="danger" leadingVisual={TrashIcon}>
+                <Button onClick={() => setConfirmRemove(true)} variant="danger" leadingVisual={TrashIcon}>
                     Remove this account
                 </Button>
             </div>
             {testSuccess !== null && (
                 <div className="accountCardWide">
                     <Flash variant={testSuccess === true ? 'success' : 'danger'}>
-                        {testSuccess === true ? 'Connection successful' : 'Could not connect'}
+                        {testSuccess === true ? successMessage : 'Could not connect'}
                     </Flash>
                 </div>
             )}
+            {confirmRemove ? (
+                <ConfirmationDialog
+                    title="Remove this account?"
+                    confirmButtonContent="Remove"
+                    confirmButtonType="danger"
+                    onClose={(gesture) => {
+                        if (gesture === 'confirm') {
+                            props.removeAccount();
+                        }
+                        setConfirmRemove(false);
+                    }}
+                >
+                    Stored merge requests, issues, and to-dos for {accountDisplayLabel(account)} will be
+                    cleared.
+                </ConfirmationDialog>
+            ) : null}
         </div>
     );
 };

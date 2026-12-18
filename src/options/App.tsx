@@ -48,7 +48,7 @@ export const App = () => {
         });
 
     const removeAccount = (index: number) => {
-        const accounts = configuration?.accounts || [];
+        const accounts = [...(configuration?.accounts || [])];
         void clearAccountStorage(accounts[index].uuid);
         accounts.splice(index, 1);
         updateConfigurationInMemory({ accounts });
