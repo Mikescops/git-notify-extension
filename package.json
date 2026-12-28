@@ -83,7 +83,7 @@
         "eslint-plugin-react-hooks": "7.1.1",
         "events": "3.3.0",
         "fake-indexeddb": "6.2.9",
-        "globals": "17.15.0",
+        "globals": "17.15.1",
         "jsdom": "31.3.0",
         "parcel": "2.16.4",
         "prettier": "3.10.3",
